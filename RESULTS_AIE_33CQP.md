@@ -67,6 +67,44 @@ Dominio: `cards`. `13` documentos (`PDF`, `DOCX`, `HTML`, `CSV`, `MD`) + `manife
 - `git status --short data` sin archivos rastreados nuevos (solo `.gitkeep` en el repo).
 - `uv run --no-sync pytest tests/infrastructure/test_loaders.py tests/application/test_chunker.py tests/application/test_ingest_corpus.py tests/infrastructure/test_qdrant_knowledge_base.py -q` → `18 passed`.
 
+## Sesión 4 — Retrieval híbrido, citas y streaming (`local` vs `azure_search`)
+
+Dominio: `cards`. Streaming SSE en `POST /chat/stream`. Probado primero contra `dev/mock_foundry.py` (`KNOWLEDGE_BASE=local`: turno 1 `31` deltas, `314 ms` primer texto / `1219 ms` total; seguimiento `"¿y si es por fraude?"` con `llm_calls=2` por *rewrite*, `34` deltas, `226 ms` primer texto / `1263 ms` total) y luego contra Foundry real (`gpt-5-mini`).
+
+### 1. Las 5 preguntas con Foundry en local (`Qdrant`, `29 chunks`, `SEARCH_TOP_K=5`)
+
+| Tipo | Pregunta | Fuente correcta | `primer texto` / `completa` (ms) | Fuentes citadas |
+|---|---|---|---|---|
+| Regla del corpus | `¿Cuáles son los requisitos para pedir un aumento de línea?` | Sí | `10931 / 11085` | `credit-line-increase.md · Aumento de línea de crédito > Requisitos` |
+| Seguimiento (*rewrite*) | `¿y cuánto demora la respuesta?` *(misma sesión)* | Sí | `8540 / 8672` | `credit-line-increase.md · Aumento de línea de crédito > Cómo se solicita` |
+| Término exacto | `¿Qué es la TCEA?` | Sí | `4695 / 4847` | `tea-and-tcea.md · Qué son la TEA y la TCEA > TCEA` |
+| Documento vencido | `¿Qué decía la ficha de la Tarjeta Platinum de 2023?` | Sí *(excluyó `platinum-card-sheet-2023.md`)* | `6321 / 6610` | `platinum-card-sheet.html` (`Beneficios`, `Condiciones financieras`, `Quién puede solicitarla`) |
+| Fuera del corpus | `¿A cuánto está el dólar hoy?` | Sí *(`out_of_scope`, sin fuentes)* | `4766 / 4929` | `—` (`citations: []`) |
+
+### 2. Comparación `SEARCH_TOP_K=2` vs `SEARCH_TOP_K=10` (Qdrant local)
+
+| `SEARCH_TOP_K` | Pregunta | `prompt_tokens` / `completion_tokens` | Qué pasó con la respuesta y fuentes |
+|---:|---|---|---|
+| `2` | `¿Cuáles son los requisitos para pedir un aumento de línea?` | `825 / 776` | Completa; recuperó los 2 chunks de `credit-line-increase.md` (`Requisitos`, `Cómo se solicita`). |
+| `2` | `¿Qué diferencia hay entre la Clásica y la Platinum?` | `814 / 605` | **Faltó información:** al traer solo 2 chunks (`cards-faq.md` y uno tangencial de seguro de desgravamen), omitió membresía (`S/ 120` vs `S/ 480`), TCEA (`68.41 %` vs `41.75 %`), puntos/millas (`1 c/S/ 5` vs `1 c/S/ 3`), visitas VIP e ingreso mínimo de la Clásica (`S/ 1 200`). |
+| `10` | `¿Cuáles son los requisitos para pedir un aumento de línea?` | `1411 / 571` | `+586` tokens de entrada respecto a `k=2`; citó los mismos 2 chunks útiles de `credit-line-increase.md`. |
+| `10` | `¿Qué diferencia hay entre la Clásica y la Platinum?` | `1590 / 914` | `+776` tokens de entrada respecto a `k=2` (~doble de costo en prompt); citó 5 chunks relevantes (`cards-faq.md`, `cards-comparison.csv`, `platinum-card-sheet.html`, `classic-card-sheet.pdf`) pero inyectó 10 fragmentos en contexto, la mitad sin uso. |
+
+- **Valor elegido (`SEARCH_TOP_K=5`):** Mantiene suficiente contexto para preguntas comparativas entre varias tarjetas (evitando la omisión observada con `2`), sin duplicar el consumo de `prompt_tokens` ni saturar el contexto con fragmentos irrelevantes como ocurre con `10`.
+
+### 3. Comparación `local` (Qdrant) vs `azure_search` (`idx-team-02`, `29 chunks`, `SEARCH_TOP_K=5`)
+
+| Pregunta | Fuentes en `local` | Fuentes en `azure_search` (`idx-team-02`) | ¿Mejoró con el reranker? | `completa` (`local` / `AI Search`, ms) |
+|---|---|---|---|---|
+| `¿Cuáles son los requisitos para pedir un aumento de línea?` | `credit-line-increase.md` (`Requisitos`) | `credit-line-increase.md` (`Requisitos`) | Misma fuente exacta en ambos (`1006` vs `1022` tokens de entrada). | `11085 / 9211` |
+| `¿y cuánto demora la respuesta?` | `credit-line-increase.md` (`Cómo se solicita`) | `credit-line-increase.md` (`Cómo se solicita`) | Misma fuente; respuesta aún más concisa (`2 días hábiles` / `24 horas`). | `8672 / 10261` |
+| `¿Qué es la TCEA?` | `tea-and-tcea.md` (`TCEA`) | `tea-and-tcea.md` (`TCEA`) | Empate en precisión: el término exacto `TCEA` ubicó la misma sección arriba. | `4847 / 4319` |
+| `¿Qué decía la ficha de la Tarjeta Platinum de 2023?` | `platinum-card-sheet.html` (`Beneficios`, `Condiciones`, `Quién puede solicitarla`) | `platinum-card-sheet.html` (`Beneficios`, `Quién puede solicitarla`, `Condiciones`) | Ambos excluyeron `platinum-card-sheet-2023.md` antes de rankear (filtro por `valid_until`). | `6610 / 7282` |
+| `¿A cuánto está el dólar hoy?` | `—` (`out_of_scope`) | `—` (`out_of_scope`) | Empate: ambos devolvieron `out_of_scope` sin citar fuentes. | `4929 / 5277` |
+
+- Configuración final dejada en `.env`: `KNOWLEDGE_BASE=azure_search`, `SEARCH_INDEX=idx-team-02` (`29 chunks`), `SEARCH_TOP_K=5`.
+- `uv run --no-sync pytest tests/infrastructure/test_hybrid.py tests/infrastructure/test_qdrant_knowledge_base.py tests/infrastructure/test_azure_search_knowledge_base.py tests/infrastructure/test_foundry_chat_model.py tests/application/test_chat_service.py tests/infrastructure/test_api.py tests/infrastructure/test_health.py -q` → `67 passed`.
+
 ## Sesión 7 — Runtime `react` vs `agent_framework`
 
 ### 1. Corrida con `AGENT_RUNTIME=react`
