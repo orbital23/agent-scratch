@@ -46,6 +46,27 @@ Dominio: `cards`. Endpoint: `https://aif-workshop-jsu3.openai.azure.com/`, deplo
 1. **`gpt-5-mini` vs `gpt-5-nano` para clasificar o turnos simples (`greeting` / `out_of_scope`):** En las mediciones de `cards`, un saludo usó `970` tokens de entrada y `117` de salida en `1953 ms` con `gpt-5-mini`, mientras que las consultas de negocio alcanzaron `5738–8443 ms` y hasta `990` tokens de salida. Enrutar intención/saludos con `gpt-5-nano` reduce latencia y costo por token a cambio de menor capacidad de seguimiento de instrucciones complejas; mantener `gpt-5-mini` en `product_question` y `sensitive_action` protege la precisión del dominio.
 2. **`MAX_TURNS=10` frente a `MAX_TURNS=4`:** Como cada turno reenvía el *system prompt* (`~970–1369` tokens base) más todo el historial recortado, el volumen de tokens de entrada crece de forma cuadrática conforme avanza la conversación. Reducir de `MAX_TURNS=10` a `MAX_TURNS=4` evita multiplicar ~2.5×–3.2× el consumo de *prompt tokens* en sesiones largas a cambio de recordar menos historial antiguo (suficiente para consultas transaccionales de tarjetas).
 
+## Sesión 3 — Context engineering e ingesta del corpus (`cards` y Qdrant local)
+
+Dominio: `cards`. `13` documentos (`PDF`, `DOCX`, `HTML`, `CSV`, `MD`) + `manifest.json` en `data/corpus/cards/` (fuera de git mediante `.gitignore`). Embeddings generados contra Foundry (`text-embedding-3-small`, Entra ID, vectores de `1536` dimensiones).
+
+### Comparación de tamaños de chunk (`INGEST_CHUNK_MAX_CHARS=250` vs `1500`)
+
+| Configuración | Documentos | Total chunks | Ejemplo observado (`dev/show_chunks.py`) |
+|---|---:|---:|---|
+| `INGEST_CHUNK_MAX_CHARS=250` | 13 | **36** | `credit-line-increase.md > Cómo se solicita` partido en 2 chunks (`208` y `144` caracteres); `cards-comparison.csv` en 3 chunks; `classic-card-sheet.pdf` en 3 chunks |
+| `INGEST_CHUNK_MAX_CHARS=1500` *(default)* | 13 | **29** | `credit-line-increase.md > Cómo se solicita` completo en 1 chunk (`306` caracteres); `cards-comparison.csv` en 1 chunk (`390` caracteres); `classic-card-sheet.pdf` en 1 chunk (`621` caracteres) |
+
+- **Qué se gana con `250`:** Mayor **precisión** por fragmento al aislar ideas cortas dentro de secciones o filas específicas.
+- **Qué se pierde con `250`:** Se **pierde contexto** al dividir reglas vinculadas (en `credit-line-increase.md > Cómo se solicita`, el requisito de consentimiento expreso queda separado de los plazos `2 días hábiles` / `24 horas`) y partir fichas o tablas comparativas que con `1500` permanecen íntegras y autosuficientes.
+
+### Publicación idempotente y checks
+
+- `uv run --no-sync ingest build` con `1500` dejó `29 chunks` verificados en `data/chunks/cards.json`.
+- `uv run --no-sync ingest publish --target local` corrido dos veces consecutivas mantuvo exactamente `29 chunks en data/index/cards` sin duplicar puntos (`id` determinístico `uuid5` + reemplazo por `source`).
+- `git status --short data` sin archivos rastreados nuevos (solo `.gitkeep` en el repo).
+- `uv run --no-sync pytest tests/infrastructure/test_loaders.py tests/application/test_chunker.py tests/application/test_ingest_corpus.py tests/infrastructure/test_qdrant_knowledge_base.py -q` → `18 passed`.
+
 ## Sesión 7 — Runtime `react` vs `agent_framework`
 
 ### 1. Corrida con `AGENT_RUNTIME=react`
