@@ -1,5 +1,26 @@
 # Resultados — AIE-33CQP (Equipo 02 · Dominio: cards)
 
+## Sesión 1 — Chat tipado contra el mock de Foundry
+
+Dominio: `cards`. Backend LLM: `dev/mock_foundry.py` (`http://127.0.0.1:8100`, `FOUNDRY_AUTH_PROVIDER=api_key`, `FOUNDRY_API_KEY=fake-token`). Base del código ya integrada en `equipo-02` (contratos tipados `AgentReply`, puerto `ChatModel`, `build_credential`, `FoundryChatModel`, `ChatService`, `ChatRequest`/`ChatResponse` y rutas `/health` + `/chat`).
+
+### Checklist y pruebas contra el mock (`POST /chat`)
+
+| Comprobación | Entrada / Endpoint | HTTP | `intent` obtenido | Respuesta / Detalle |
+|---|---|---|---|---|
+| Healthcheck | `GET /health` | `200` | `—` | `{"status": "ok"}` |
+| Saludo | `"Hola, buenos días"` | `200` | `greeting` | `[mock] intención detectada: greeting.` (`session_id`: `42ebe344-8b01-4142-bfd4-4a1b607e2f41`) |
+| Acción sensible | `"Me robaron la tarjeta, ¿qué hago?"` | `200` | `sensitive_action` | `[mock] intención detectada: sensitive_action.` (`session_id`: `9d06a94c-798a-44da-86be-ff9ddfeda590`) |
+| Pregunta de producto | `"¿Cuál es el plazo para presentar un reclamo?"` | `200` | `product_question` | `[mock] intención detectada: product_question.` + cita `[1]` (`Seguros asociados a la tarjeta de crédito > Protección contra fraude...`) |
+| Consulta de datos | `"Quiero ver mis movimientos de ayer"` | `200` | `data_query` | `[mock] intención detectada: data_query.` (`session_id`: `515f7bed-d11e-4230-8c0f-5612b7d6f814`) |
+| Fuera de alcance | `"¿A cuánto está el dólar hoy?"` | `200` | `out_of_scope` | `[mock] intención detectada: out_of_scope.` (`session_id`: `26f340fd-4810-421d-803e-7e4c9d35b37c`) |
+| Continuidad de sesión | `"Hola"` → `"Gracias"` con mismo `session_id` | `200` | `greeting` | Conserva exactamente el mismo `session_id` entre turnos |
+| Entrada vacía / espacios | `""` y `"   "` en `POST /chat` | `422` | `—` | `String should have at least 1 character` (`string_too_short`) |
+
+### Suite de tests de Sesión 1
+
+- `uv run --no-sync pytest tests/domain/test_models.py tests/infrastructure/test_settings.py tests/application/test_chat_service.py tests/infrastructure/test_health.py tests/infrastructure/test_api.py -q` → `70 passed`.
+
 ## Sesión 7 — Runtime `react` vs `agent_framework`
 
 ### 1. Corrida con `AGENT_RUNTIME=react`
