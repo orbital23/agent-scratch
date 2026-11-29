@@ -21,6 +21,31 @@ Dominio: `cards`. Backend LLM: `dev/mock_foundry.py` (`http://127.0.0.1:8100`, `
 
 - `uv run --no-sync pytest tests/domain/test_models.py tests/infrastructure/test_settings.py tests/application/test_chat_service.py tests/infrastructure/test_health.py tests/infrastructure/test_api.py -q` → `70 passed`.
 
+## Sesión 2 — Servicio IA contra Foundry (Entra ID, historial, errores y usage)
+
+Dominio: `cards`. Endpoint: `https://aif-workshop-jsu3.openai.azure.com/`, deployment `gpt-5-mini` (`gpt-5-mini-2025-08-07`), `FOUNDRY_AUTH_PROVIDER=entra_id` y `.env` sin `FOUNDRY_API_KEY`.
+
+### Medición de las 5 conversaciones (`POST /chat`, paso 9)
+
+| Mensaje | Intención | `latency_ms` | `prompt_tokens` | `completion_tokens` |
+|---|---|---:|---:|---:|
+| `Hola, buenos días` | `greeting` | 1953 | 970 | 117 |
+| `¿Qué diferencia hay entre la Clásica y la Platinum?` | `product_question` | 5738 | 1226 | 676 |
+| `¿Cuánta línea disponible tengo?` | `data_query` | 4486 | 1224 | 460 |
+| `Quiero un aumento de línea` | `sensitive_action` | 8443 | 1106 | 990 |
+| `¿A cuánto está el dólar hoy?` | `out_of_scope` | 4824 | 1369 | 426 |
+
+### Comprobaciones Gate T1 (pasos 8.1 y 8.3)
+
+- **Memoria y aislamiento por sesión:** Con el mismo `session_id` (`"Hola, me llamo Ana"` → `"¿Cómo me llamo?"`), respondió `"Te llamas Ana."` (`8268 ms`, `llm_calls: 2`, `1505` in / `901` out). En una sesión nueva sin `session_id`, respondió que no tiene acceso al nombre (`4105 ms`, `1012` in / `388` out).
+- **Fallas tipadas:** Con `FOUNDRY_TIMEOUT_S=0.01` y `FOUNDRY_MAX_RETRIES=0`, devolvió HTTP `504` (`{"error": "timeout", "detail": "Foundry no respondió a tiempo"}`). Sin credenciales activas de Entra ID, devolvió HTTP `502` (`{"error": "upstream", "detail": "no se pudo obtener token de Entra ID (¿hiciste az login?)"}`). Los códigos `504`, `429` y `502` también están cubiertos por `test_agent_errors_map_to_http`.
+- **Seguridad sin secretos:** `.env` usa `FOUNDRY_AUTH_PROVIDER=entra_id` sin línea `FOUNDRY_API_KEY` y está excluido de git (`git check-ignore .env`).
+
+### Trade-offs de modelo y costo (Gate T1)
+
+1. **`gpt-5-mini` vs `gpt-5-nano` para clasificar o turnos simples (`greeting` / `out_of_scope`):** En las mediciones de `cards`, un saludo usó `970` tokens de entrada y `117` de salida en `1953 ms` con `gpt-5-mini`, mientras que las consultas de negocio alcanzaron `5738–8443 ms` y hasta `990` tokens de salida. Enrutar intención/saludos con `gpt-5-nano` reduce latencia y costo por token a cambio de menor capacidad de seguimiento de instrucciones complejas; mantener `gpt-5-mini` en `product_question` y `sensitive_action` protege la precisión del dominio.
+2. **`MAX_TURNS=10` frente a `MAX_TURNS=4`:** Como cada turno reenvía el *system prompt* (`~970–1369` tokens base) más todo el historial recortado, el volumen de tokens de entrada crece de forma cuadrática conforme avanza la conversación. Reducir de `MAX_TURNS=10` a `MAX_TURNS=4` evita multiplicar ~2.5×–3.2× el consumo de *prompt tokens* en sesiones largas a cambio de recordar menos historial antiguo (suficiente para consultas transaccionales de tarjetas).
+
 ## Sesión 7 — Runtime `react` vs `agent_framework`
 
 ### 1. Corrida con `AGENT_RUNTIME=react`
