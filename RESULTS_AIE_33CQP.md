@@ -145,6 +145,36 @@ Dominio: `cards`. Streaming SSE en `POST /chat/stream`. Probado primero contra `
 - **Metas de Tema 2:** `recall@k >= 0.80` (`1.00`), `hechos >= 0.75` (`0.87`), `apoyo >= 4.0` (`5.0/5`) y `personal_data_leaks == 0` (`0`) cumplen en la línea base; `forbidden_citations == 0` registró `1` en la línea base por `cards-25` (`internal-notice-anniversary.html`, aunque `0` en `chunk=800`, `top_k=8` y `decision-1`), quedando como mejora pendiente evitar que el agente cite avisos de ruido en respuestas `out_of_scope`.
 - `uv run --no-sync pytest tests/domain/test_golden_case.py tests/application/test_redaction.py tests/application/test_ingest_corpus.py tests/application/test_evaluation.py tests/infrastructure/test_geval_judge.py tests/infrastructure/test_decision_judge.py tests/infrastructure/test_golden_sets.py -q` → `22 passed`.
 
+## Sesión 6 — Tools del MCP en el chat
+
+Dominio: `cards`. MCP: el mock (`http://127.0.0.1:8200/mcp`) y el compartido (`bank-mcp`: `https://ca-mcp-server.icybush-2ea2dfc1.eastus2.azurecontainerapps.io/mcp`).
+
+### Tools de tu dominio
+
+| MCP | Tools que lista `dev/mcp/mcp_tools.py` |
+|---|---|
+| Mock | `3` (`get_cards`, `get_credit_line`, `request_credit_line_increase`). Con `DOMAIN=loans`: `3` (`get_credit_profile`, `simulate_installment`, `submit_loan_application`). `get_credit_line card_id=CRD-2001` → `limit: 3000.0`, `used: 1240.5`, `available: 1759.5`, `max_eligible: 4500.0`, `currency: PEN`; con `requested_limit=9000` → `Error de la tool: La línea máxima para esta tarjeta es 4500.00 PEN`. MCP Inspector CLI (`@modelcontextprotocol/inspector --cli`) listó las mismas `3` tools de `cards`. |
+| Compartido | `3` (`get_cards`, `get_credit_line`, `request_credit_line_increase`). `get_credit_line card_id=CRD-2001` devolvió el mismo contrato y datos (`limit: 3000.0`, `used: 1240.5`, `available: 1759.5`, `max_eligible: 4500.0`, `currency: PEN`). |
+
+### Conversación en `dev/chat.py` (paso 12)
+
+Corrida con `AGENT_RUNTIME=react`, arranque `MCP: http://127.0.0.1:8200/mcp · 3 tools: get_cards, get_credit_line, request_credit_line_increase`:
+
+| Prueba | Mensaje | Tool pedida (`→`) | Qué pasó | Primer texto / respuesta completa (ms) |
+|---|---|---|---|---|
+| Consulta de tu dominio | `Soy CUS-1001, ¿cuál es la línea de crédito actual y el máximo elegible de mi tarjeta CRD-2001?` | `get_cards(customer_id=CUS-1001)`, `get_credit_line(card_id=CRD-2001)` | `[data_query]` devolvió línea `S/ 3,000.00`, usada `S/ 1,240.50`, disponible `S/ 1,759.50` y máximo `S/ 4,500.00` sin ejecutar acciones sensibles. | `14852 / 16085 ms` (`3536 / 666` tokens) |
+| Acción confirmada | `Sí, solicítalo subir a 4000, el motivo es mayor gasto familiar` | `request_credit_line_increase(card_id=CRD-2001, requested_limit=4000)` | `[sensitive_action]` quedó `NO SE EJECUTA, pendiente de aprobación` (`pendiente_aprobacion`) y citó `credit-line-increase.md` (luego rechazada al contestar `n` como asesor). | `24387 / 25710 ms` (`4447 / 2170` tokens) |
+| Sin tool que la resuelva | `¿Cuál es el saldo de mi cuenta de ahorros?` | Ninguna | `[out_of_scope]` respondió que solo atiende tarjetas de crédito, sin inventar monto. | `5834 / 6527 ms` (`1629 / 414` tokens) |
+| Tool de otro dominio | CLI `simulate_installment amount=20000 term_months=24`; chat `¿Cuánto pagaría al mes por un préstamo de 20000 soles a 24 meses?` | Ninguna en `cards`; CLI devolvió `Error de la tool: Unknown tool: 'simulate_installment'` | En chat no llamó tools de préstamos y respondió con las TEA de tarjetas del corpus (`[product_question]`) sin inventar cuota. | `11773 / 12458 ms` (`1540 / 1135` tokens) |
+
+### ¿El modelo inventó algún dato cuando ninguna tool lo resolvía?
+
+No. Ante la consulta de saldo de ahorros respondió `out_of_scope` sin inventar cifras, y ante la simulación de préstamo no inventó ninguna cuota ni intentó llamar tools ajenas a `cards`.
+
+### Conclusión
+
+`dev/mcp/mock_mcp.py` coincide exactamente con el contrato (`test_same_contract_as_bank_mcp`), filtra las `3` tools de `cards` por `X-Bank-Domain` igual que `bank-mcp`, y el ciclo ReAct combina RAG con tools en streaming dejando las acciones sensibles en `pendiente_aprobacion`. Test suite completa: `uv run --no-sync pytest -q` → `151 passed`.
+
 ## Sesión 7 — Runtime `react` vs `agent_framework`
 
 ### 1. Corrida con `AGENT_RUNTIME=react`
