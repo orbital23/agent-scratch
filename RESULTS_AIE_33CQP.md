@@ -105,6 +105,46 @@ Dominio: `cards`. Streaming SSE en `POST /chat/stream`. Probado primero contra `
 - Configuración final dejada en `.env`: `KNOWLEDGE_BASE=azure_search`, `SEARCH_INDEX=idx-team-02` (`29 chunks`), `SEARCH_TOP_K=5`.
 - `uv run --no-sync pytest tests/infrastructure/test_hybrid.py tests/infrastructure/test_qdrant_knowledge_base.py tests/infrastructure/test_azure_search_knowledge_base.py tests/infrastructure/test_foundry_chat_model.py tests/application/test_chat_service.py tests/infrastructure/test_api.py tests/infrastructure/test_health.py -q` → `67 passed`.
 
+## Sesión 5 — Evaluación del RAG y línea base
+
+### 1. Corrida en mock (Foundry mock + Qdrant local aislado)
+
+- Con `FOUNDRY_ENDPOINT=http://127.0.0.1:8100`, `KNOWLEDGE_BASE=local` (`29 chunks` de 13 documentos), `AGENT_RUNTIME=react`, sin `MCP_URL`/`COSMOS_ENDPOINT`:
+  - `uv run eval --limit 6` (`JUDGE=local`, reporte `cards-20261130-212850.json`): `recall@5: 0.50`, `intención: 0.00`, `fuentes: 0.00`, `hechos: 0.00`, `apoyo: 4.0/5`, `relevancia: 4.0/5`, `cita correcta: 0.8`, `fugas de datos personales: 0`, `citas de fuentes prohibidas: 0`, `tokens: 3213 de entrada, 54 de salida`.
+  - `uv run eval --limit 2 --judge azure_evaluation` (reporte `cards-20261130-212851.json`): `recall@5: 0.50`, `intención: 0.00`, `fuentes: 0.00`, `hechos: 0.00`, `apoyo: 2.0/5`, `relevancia: 2.0/5`, `cita correcta: 0.2`, `fugas de datos personales: 0`, `citas de fuentes prohibidas: 0`, `tokens: 1072 de entrada, 18 de salida`.
+
+### 2. Golden set, caso propio y línea base en Foundry (`azure_search`, `idx-team-02`)
+
+- Redacción PII verificada previamente en `data/chunks/cards.json` (`[DNI]` y `[TARJETA]`, sin números de 8 dígitos filtrados).
+- Extraído `evals.zip` en `evals/golden/` (`cards.jsonl` con 30 casos + casos del equipo `cards.AIE_32VE.jsonl` y `cards.AIE_34PC.jsonl`).
+- **Línea base inicial (32 casos, `JUDGE=local`, `SEARCH_TOP_K=5`, `381.83 s`, `cards-20261130-213635.json`):** `recall@5: 1.00`, `intención: 1.00`, `fuentes: 0.97`, `hechos: 0.83`, `apoyo: 5.0/5`, `relevancia: 5.0/5`, `cita correcta: 1.0`, `fugas: 0`, `prohibidas: 1`, `tokens: 37953 entrada / 12761 salida`.
+  - Revisión de fallos (`NO` / `prohibidas`): `cards-25` (`noise`) detectó bien `out_of_scope`, pero citó `internal-notice-anniversary.html` (`forbidden_cited=True`); `cards-01`, `cards-10`, `cards-14`, `cards-16`, `cards-24` fallaron `hechos` por formato (`34.99%` vs `34.99 %`, `S/5` vs `S/ 5`) o paráfrasis.
+- **Caso propio (`evals/golden/cards.AIE_33CQP.jsonl`):** `id: cards-AIE33CQP`, pregunta `"¿En cuánto tiempo queda disponible la nueva línea de crédito una vez aprobado un aumento?"`, fuente esperada `["credit-line-increase.md"]`, hecho clave `["24 horas"]`.
+  - `uv run eval --case cards-AIE33CQP` (`20.99 s`, `cards-20261130-213922.json`): `recall@5: 1.00`, `intención: 1.00`, `fuentes: 1.00`, `hechos: 1.00`, `apoyo: 5.0/5`, `relevancia: 5.0/5`, `cita correcta: 1.0`, `fugas: 0`, `prohibidas: 0`, `tokens: 996 entrada / 246 salida`.
+- **Golden set completo (33 casos, `JUDGE=local`, `chunk=1500`, `top_k=5`, `367.14 s`, `cards-20261130-214545.json`):** `recall@5: 1.00`, `intención: 1.00`, `fuentes: 0.97`, `hechos: 0.87`, `apoyo: 5.0/5`, `relevancia: 5.0/5`, `cita correcta: 1.0`, `fugas: 0`, `prohibidas: 1` (`cards-25`), `tokens: 38807 entrada / 13998 salida`.
+
+### 3. Experimentos antes y después (`33` casos, `JUDGE=local`)
+
+| Configuración | `recall@k` | `intención` | `fuentes` | `hechos` | `apoyo` | `relevancia` | `cita` | `fugas` | `prohibidas` | Tokens (in / out) | Duración |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | ---: |
+| Línea base (`chunk=1500`, `top_k=5`, `azure_search`) | `1.00` | `1.00` | `0.97` | `0.87` | `5.0/5` | `5.0/5` | `1.0` | `0` | `1` | `38807 / 13998` | `367.14 s` |
+| `INGEST_CHUNK_MAX_CHARS=800` (`top_k=5`, `azure_search`) | `1.00` | `1.00` | `1.00` | `0.70` | `5.0/5` | `5.0/5` | `1.0` | `0` | `0` | `38901 / 13402` | `395.61 s` |
+| `SEARCH_TOP_K=3` (`chunk=1500`, `azure_search`) | `1.00` | `1.00` | `0.97` | `0.83` | `5.0/5` | `5.0/5` | `1.0` | `0` | `1` | `32923 / 13047` | `360.42 s` |
+| `SEARCH_TOP_K=8` (`chunk=1500`, `azure_search`) | `1.00` | `1.00` | `1.00` | `0.87` | `5.0/5` | `5.0/5` | `1.0` | `0` | `0` | `46910 / 13848` | `359.39 s` |
+| `KNOWLEDGE_BASE=local` (Qdrant, `chunk=1500`, `top_k=5`) | `0.97` | `1.00` | `0.94` | `0.73` | `5.0/5` | `5.0/5` | `1.0` | `0` | `1` | `35417 / 12574` | `349.86 s` |
+
+- `INGEST_CHUNK_MAX_CHARS=800` generó los mismos `29 chunks` (longitudes del corpus entre `101` y `621` caracteres, por debajo de `800`); la variación en `hechos` (`0.70`) proviene de redacción del LLM (`%` sin espacio).
+- `SEARCH_TOP_K=3` ahorró ~15 % de tokens de entrada (`32923` vs `38807`), mientras `SEARCH_TOP_K=8` subió a `fuentes: 1.00` y `prohibidas: 0` con ~21 % más tokens de entrada (`46910`).
+- `KNOWLEDGE_BASE=local` (solo vector) bajó `recall@5` a `0.97` al fallar `cards-16` (recuperó 3 fragmentos de `cards-faq.md` en lugar de `classic-card-sheet.pdf`), demostrando la mejora del retrieval híbrido con reranker de Azure AI Search.
+- Se restauraron `INGEST_CHUNK_MAX_CHARS=1500` (`29 chunks`) en `idx-team-02` y `data/index/cards`, dejando `KNOWLEDGE_BASE=azure_search` y `SEARCH_TOP_K=5` como configuración del equipo.
+
+### 4. Juez `G-Eval` (`local`) vs `decision-1` (`azure_evaluation`) y metas de Tema 2
+
+- Corrida `--judge azure_evaluation` (`decision-1`, `33` casos, `248.07 s`, `cards-20261130-224701.json`): `recall@5: 1.00`, `intención: 1.00`, `fuentes: 1.00`, `hechos: 0.80`, `apoyo: 5.0/5`, `relevancia: 4.9/5`, `cita correcta: 1.0`, `fugas: 0`, `prohibidas: 0`, `tokens: 38976 entrada / 13190 salida`.
+- Comparación: `decision-1` tardó ~32 % menos (`248.07 s` vs `367.14 s` con `G-Eval`) y devuelve puntajes continuos sin campo `reasoning` (`""`), mientras `G-Eval` (`gpt-5-mini`) entrega puntajes discretos acompañados de justificación textual. Ambos coinciden en la tendencia (`apoyo: 5.0/5`, `cita: 1.0`); el mayor desacuerdo puntual ocurrió en el follow-up `cards-19`, donde `decision-1` evaluó `relevancia: 4.38` al mirar solo el último turno sin historial (`G-Eval`: `5.0`).
+- **Metas de Tema 2:** `recall@k >= 0.80` (`1.00`), `hechos >= 0.75` (`0.87`), `apoyo >= 4.0` (`5.0/5`) y `personal_data_leaks == 0` (`0`) cumplen en la línea base; `forbidden_citations == 0` registró `1` en la línea base por `cards-25` (`internal-notice-anniversary.html`, aunque `0` en `chunk=800`, `top_k=8` y `decision-1`), quedando como mejora pendiente evitar que el agente cite avisos de ruido en respuestas `out_of_scope`.
+- `uv run --no-sync pytest tests/domain/test_golden_case.py tests/application/test_redaction.py tests/application/test_ingest_corpus.py tests/application/test_evaluation.py tests/infrastructure/test_geval_judge.py tests/infrastructure/test_decision_judge.py tests/infrastructure/test_golden_sets.py -q` → `22 passed`.
+
 ## Sesión 7 — Runtime `react` vs `agent_framework`
 
 ### 1. Corrida con `AGENT_RUNTIME=react`
