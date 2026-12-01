@@ -1,5 +1,72 @@
 # Resultados — AIE-33CQP (Equipo 02 · Dominio: cards)
 
+## Sesión 1 — Chat tipado contra el mock de Foundry
+
+Dominio: `cards`. Backend LLM: `dev/mock_foundry.py` (`http://127.0.0.1:8100`, `FOUNDRY_AUTH_PROVIDER=api_key`, `FOUNDRY_API_KEY=fake-token`). Base del código ya integrada en `equipo-02` (contratos tipados `AgentReply`, puerto `ChatModel`, `build_credential`, `FoundryChatModel`, `ChatService`, `ChatRequest`/`ChatResponse` y rutas `/health` + `/chat`).
+
+### Checklist y pruebas contra el mock (`POST /chat`)
+
+| Comprobación | Entrada / Endpoint | HTTP | `intent` obtenido | Respuesta / Detalle |
+|---|---|---|---|---|
+| Healthcheck | `GET /health` | `200` | `—` | `{"status": "ok"}` |
+| Saludo | `"Hola, buenos días"` | `200` | `greeting` | `[mock] intención detectada: greeting.` (`session_id`: `42ebe344-8b01-4142-bfd4-4a1b607e2f41`) |
+| Acción sensible | `"Me robaron la tarjeta, ¿qué hago?"` | `200` | `sensitive_action` | `[mock] intención detectada: sensitive_action.` (`session_id`: `9d06a94c-798a-44da-86be-ff9ddfeda590`) |
+| Pregunta de producto | `"¿Cuál es el plazo para presentar un reclamo?"` | `200` | `product_question` | `[mock] intención detectada: product_question.` + cita `[1]` (`Seguros asociados a la tarjeta de crédito > Protección contra fraude...`) |
+| Consulta de datos | `"Quiero ver mis movimientos de ayer"` | `200` | `data_query` | `[mock] intención detectada: data_query.` (`session_id`: `515f7bed-d11e-4230-8c0f-5612b7d6f814`) |
+| Fuera de alcance | `"¿A cuánto está el dólar hoy?"` | `200` | `out_of_scope` | `[mock] intención detectada: out_of_scope.` (`session_id`: `26f340fd-4810-421d-803e-7e4c9d35b37c`) |
+| Continuidad de sesión | `"Hola"` → `"Gracias"` con mismo `session_id` | `200` | `greeting` | Conserva exactamente el mismo `session_id` entre turnos |
+| Entrada vacía / espacios | `""` y `"   "` en `POST /chat` | `422` | `—` | `String should have at least 1 character` (`string_too_short`) |
+
+### Suite de tests de Sesión 1
+
+- `uv run --no-sync pytest tests/domain/test_models.py tests/infrastructure/test_settings.py tests/application/test_chat_service.py tests/infrastructure/test_health.py tests/infrastructure/test_api.py -q` → `70 passed`.
+
+## Sesión 2 — Servicio IA contra Foundry (Entra ID, historial, errores y usage)
+
+Dominio: `cards`. Endpoint: `https://aif-workshop-jsu3.openai.azure.com/`, deployment `gpt-5-mini` (`gpt-5-mini-2025-08-07`), `FOUNDRY_AUTH_PROVIDER=entra_id` y `.env` sin `FOUNDRY_API_KEY`.
+
+### Medición de las 5 conversaciones (`POST /chat`, paso 9)
+
+| Mensaje | Intención | `latency_ms` | `prompt_tokens` | `completion_tokens` |
+|---|---|---:|---:|---:|
+| `Hola, buenos días` | `greeting` | 1953 | 970 | 117 |
+| `¿Qué diferencia hay entre la Clásica y la Platinum?` | `product_question` | 5738 | 1226 | 676 |
+| `¿Cuánta línea disponible tengo?` | `data_query` | 4486 | 1224 | 460 |
+| `Quiero un aumento de línea` | `sensitive_action` | 8443 | 1106 | 990 |
+| `¿A cuánto está el dólar hoy?` | `out_of_scope` | 4824 | 1369 | 426 |
+
+### Comprobaciones Gate T1 (pasos 8.1 y 8.3)
+
+- **Memoria y aislamiento por sesión:** Con el mismo `session_id` (`"Hola, me llamo Ana"` → `"¿Cómo me llamo?"`), respondió `"Te llamas Ana."` (`8268 ms`, `llm_calls: 2`, `1505` in / `901` out). En una sesión nueva sin `session_id`, respondió que no tiene acceso al nombre (`4105 ms`, `1012` in / `388` out).
+- **Fallas tipadas:** Con `FOUNDRY_TIMEOUT_S=0.01` y `FOUNDRY_MAX_RETRIES=0`, devolvió HTTP `504` (`{"error": "timeout", "detail": "Foundry no respondió a tiempo"}`). Sin credenciales activas de Entra ID, devolvió HTTP `502` (`{"error": "upstream", "detail": "no se pudo obtener token de Entra ID (¿hiciste az login?)"}`). Los códigos `504`, `429` y `502` también están cubiertos por `test_agent_errors_map_to_http`.
+- **Seguridad sin secretos:** `.env` usa `FOUNDRY_AUTH_PROVIDER=entra_id` sin línea `FOUNDRY_API_KEY` y está excluido de git (`git check-ignore .env`).
+
+### Trade-offs de modelo y costo (Gate T1)
+
+1. **`gpt-5-mini` vs `gpt-5-nano` para clasificar o turnos simples (`greeting` / `out_of_scope`):** En las mediciones de `cards`, un saludo usó `970` tokens de entrada y `117` de salida en `1953 ms` con `gpt-5-mini`, mientras que las consultas de negocio alcanzaron `5738–8443 ms` y hasta `990` tokens de salida. Enrutar intención/saludos con `gpt-5-nano` reduce latencia y costo por token a cambio de menor capacidad de seguimiento de instrucciones complejas; mantener `gpt-5-mini` en `product_question` y `sensitive_action` protege la precisión del dominio.
+2. **`MAX_TURNS=10` frente a `MAX_TURNS=4`:** Como cada turno reenvía el *system prompt* (`~970–1369` tokens base) más todo el historial recortado, el volumen de tokens de entrada crece de forma cuadrática conforme avanza la conversación. Reducir de `MAX_TURNS=10` a `MAX_TURNS=4` evita multiplicar ~2.5×–3.2× el consumo de *prompt tokens* en sesiones largas a cambio de recordar menos historial antiguo (suficiente para consultas transaccionales de tarjetas).
+
+## Sesión 3 — Context engineering e ingesta del corpus (`cards` y Qdrant local)
+
+Dominio: `cards`. `13` documentos (`PDF`, `DOCX`, `HTML`, `CSV`, `MD`) + `manifest.json` en `data/corpus/cards/` (fuera de git mediante `.gitignore`). Embeddings generados contra Foundry (`text-embedding-3-small`, Entra ID, vectores de `1536` dimensiones).
+
+### Comparación de tamaños de chunk (`INGEST_CHUNK_MAX_CHARS=250` vs `1500`)
+
+| Configuración | Documentos | Total chunks | Ejemplo observado (`dev/show_chunks.py`) |
+|---|---:|---:|---|
+| `INGEST_CHUNK_MAX_CHARS=250` | 13 | **36** | `credit-line-increase.md > Cómo se solicita` partido en 2 chunks (`208` y `144` caracteres); `cards-comparison.csv` en 3 chunks; `classic-card-sheet.pdf` en 3 chunks |
+| `INGEST_CHUNK_MAX_CHARS=1500` *(default)* | 13 | **29** | `credit-line-increase.md > Cómo se solicita` completo en 1 chunk (`306` caracteres); `cards-comparison.csv` en 1 chunk (`390` caracteres); `classic-card-sheet.pdf` en 1 chunk (`621` caracteres) |
+
+- **Qué se gana con `250`:** Mayor **precisión** por fragmento al aislar ideas cortas dentro de secciones o filas específicas.
+- **Qué se pierde con `250`:** Se **pierde contexto** al dividir reglas vinculadas (en `credit-line-increase.md > Cómo se solicita`, el requisito de consentimiento expreso queda separado de los plazos `2 días hábiles` / `24 horas`) y partir fichas o tablas comparativas que con `1500` permanecen íntegras y autosuficientes.
+
+### Publicación idempotente y checks
+
+- `uv run --no-sync ingest build` con `1500` dejó `29 chunks` verificados en `data/chunks/cards.json`.
+- `uv run --no-sync ingest publish --target local` corrido dos veces consecutivas mantuvo exactamente `29 chunks en data/index/cards` sin duplicar puntos (`id` determinístico `uuid5` + reemplazo por `source`).
+- `git status --short data` sin archivos rastreados nuevos (solo `.gitkeep` en el repo).
+- `uv run --no-sync pytest tests/infrastructure/test_loaders.py tests/application/test_chunker.py tests/application/test_ingest_corpus.py tests/infrastructure/test_qdrant_knowledge_base.py -q` → `18 passed`.
+
 ## Sesión 7 — Runtime `react` vs `agent_framework`
 
 ### 1. Corrida con `AGENT_RUNTIME=react`
