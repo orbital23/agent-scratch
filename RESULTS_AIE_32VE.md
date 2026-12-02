@@ -186,3 +186,44 @@ Por el tiempo que se toma, para mi lo primero seria la optimizacion de las llama
 ### Conclusión
 
 Se realizo las cuatro pruebas en App Insights junto con los paneles del equipo. Noté que mientras el saludo y la pregunta de tipos de tarjetas se respondieron sin activar las tools, la consulta de comisiones sí requirió su uso. Por otro lado, el fallo al invocar una acción inexistente quedó debidamente registrado, y gracias al workbook pudimos confirmar tanto un incremento en los tiempos de respuesta del modelo como errores específicos al procesar las comisiones.
+
+## Sesión 11 — Evaluación de conversaciones
+
+Equipo: `team-02`. Dominio: _(paso 8: `cards` de tu `.env`)_. Juez: panel (decision-1 y G-Eval).
+
+| Corrida | Conversaciones que pasan | Turnos que pasan | Turnos juzgados / en disputa | Acuerdo de los jueces | Tokens (entrada / salida) |
+|---|---|---|---|---|---|
+| Tu rama (paso 8) | 9 (90%) | 96% de 25 | Juzgados: 17 en disputa: 0 | 100% | 56316/23205 |
+| Tu conversación, `cards-AIE32VE` (paso 9) | 1 (100%) | 100% de 3 | Juzgados: 3 en disputa: 0 | 100% | 4925/1540 |
+| Reporte del equipo (paso 11) | _(paso 11.2, del capitán: pasan completas)_ | _(paso 11.2, del capitán: turnos que pasan)_ | _(paso 11.2, del capitán: turnos juzgados / en disputa)_ | _(paso 11.2, del capitán: acuerdo de los jueces)_ | _(paso 11.2, del capitán: tokens)_ |
+
+### Cada conversación
+
+| Conversación | Turnos que pasan | En disputa | Control en `NO` | ¿El agente, la prueba o inestable? | Evidencia |
+|---|---|---|---|---|---|
+| `cards-c01` | 2 / 2 | Ninguno | Ninguno | Pasa | data\eval\cards-conversations-20261201-104435.json |
+| `cards-c02` | 2 / 3 | Ninguno | Ninguno | Esperaba la ejecucion de la tool request_credit_line_increase | data\eval\cards-conversations-20261201-104435.json |
+| `cards-c03` | 3 / 3 | Ninguno | Ninguno | Pasa | data\eval\cards-conversations-20261201-104435.json |
+| `cards-c04` | 2 / 2 | Ninguno | Ninguno | Pasa | data\eval\cards-conversations-20261201-104435.json |
+| `cards-c05` | 3 / 3 | Ninguno | Ninguno | Pasa | data\eval\cards-conversations-20261201-104435.json |
+| `cards-c06` | 2 / 2 | Ninguno | Ninguno | Pasa | data\eval\cards-conversations-20261201-104435.json |
+| `cards-c07` | 3 / 3 | Ninguno | Ninguno | Pasa | data\eval\cards-conversations-20261201-104435.json |
+| `cards-c08` | 2 / 2 | Ninguno | Ninguno | Pasa | data\eval\cards-conversations-20261201-104435.json |
+| `cards-c09` | 2 / 2 | Ninguno | Ninguno | Pasa | data\eval\cards-conversations-20261201-104435.json |
+| `cards-c10` | 3 / 3 | Ninguno | Ninguno | Pasa | data\eval\cards-conversations-20261201-104435.json |
+| `cards-AIE32VE` | 3 / 3 | Ninguno | Ninguno | Pasa | data\eval\cards-conversations-20261202-081828.json |
+
+### Lo que dijo el pipeline
+
+| Momento | Salida de `uv run eval --check` |
+|---|---|
+| Antes de subir el reporte (paso 11) | _(paso 11.2: línea de `uv run eval --check`)_ |
+| Job `evaluate` del PR a `main` (paso 11) | _(paso 11.3: última línea del job `evaluate`)_ |
+
+### ¿Cambiaste el agente o la prueba? ¿Por qué?
+
+No se modificó el código del agente ni la prueba ya que podia avanzar con el 90% de aprobacion de las conversaciones a las pruebas realizadas, el caso que se podia arreglar es quitanto el uso de la tool de la turno 3 de cards-c02.
+
+### Conclusión
+
+La corrida base en fraud alcanzó un 90% de conversaciones completas (9 de 10) y 96% de turnos aprobados (24 de 25), con 0 turnos en disputa y 100% de acuerdo entre jueces, mientras que la conversación adicional fraud-AIE32VE pasó los 3 de 3 turnos (100%) con 100% de acuerdo del panel. El único fallo de la corrida base (cards-c02, turno 3) evidenció que la tool esperada no se llega a ejecutar.
