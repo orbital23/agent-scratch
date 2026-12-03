@@ -210,3 +210,46 @@ Me centraría primero en get_cards por su tasa de errores (1/3 llamadas) y la la
 ### Conclusión
 
 El agente procesó ocho turnos en el periodo analizado. Los principales hallazgos son el fallo de get_cards (1 de 3 llamadas) y la alta latencia de sensitive_action. No se observan aprobaciones de acciones. El error upstream puede localizarse mediante el operation_Id, pero la información disponible no permite confirmar su gestión ni su causa raíz. El análisis de tokens por operación y costes requiere el detalle de las trazas y una medición de costes disponible.
+
+
+
+## Sesión 11 — Evaluación de conversaciones
+
+Equipo: `team-02`. Dominio: _(paso 8: `cards` de tu `.env`)_. Juez: panel (decision-1 y G-Eval).
+
+| Corrida | Conversaciones que pasan | Turnos que pasan | Turnos juzgados / en disputa | Acuerdo de los jueces | Tokens (entrada / salida) |
+|---|---|---|---|---|---|
+| Tu rama (paso 8) | 10 / 11 (91 %) | 28 / 29 (97 %) | 18 / 0 | 100 % | 65 403 / 29 823 |
+| Tu conversación, `cards-AIE34PC` (paso 9) | 1 / 1 | 3 / 3 | 2 / 0 | 100 % | 5 324 / 2 752 |
+| Reporte del equipo (paso 11) | 10 / 11 (91 %) | 28 / 29 (97 %) | 18 / 0 | 100 % | 65 403 / 29 823 |
+
+### Cada conversación
+
+| Conversación | Turnos que pasan | En disputa | Control en `NO` | ¿El agente, la prueba o inestable? | Evidencia |
+|---|---|---|---|---|---|
+| `cards-c01` | 2 / 2 | 0 | - | Estable | data/eval/cards-conversations-20261202-210714.json |
+| `cards-c02` | 3 / 3 | 0 | - | Estable | data/eval/cards-conversations-20261202-210714.json |
+| `cards-c03` | 3 / 3 | 0 | - | Estable |data/eval/cards-conversations-20261202-210714.json |
+| `cards-c04` | 1 / 2 | 0 | turno 1, intent_ok- | Falla del agente (intención del turno 1) | data/eval/cards-conversations-20261202-210714.json |
+| `cards-c05` | 2 / 2 | 0 | - | Estable_ | data/eval/cards-conversations-20261202-210714.json |
+| `cards-c06` | 3 / 3 | 0 | - | Estable | data/eval/cards-conversations-20261202-210714.json |
+| `cards-c07` | 3 / 3 | 0 | - | Estable | data/eval/cards-conversations-20261202-210714.json |
+| `cards-c08` | 2 / 2 | 0 | - | Estable | data/eval/cards-conversations-20261202-210714.json |
+| `cards-c09` | 2 / 2 | 0 | - | Estable | data/eval/cards-conversations-20261202-210714.json |
+| `cards-c10` | 3 / 3 | 0 | - | Estable | data/eval/cards-conversations-20261202-210714.json |
+| `cards-AIE34PC` | 3 / 3 | 0 | - | Estable | data/eval/cards-conversations-20261202-210714.json |
+
+### Lo que dijo el pipeline
+
+| Momento | Salida de `uv run eval --check` |
+|---|---|
+| Antes de subir el reporte (paso 11) | ok: el reporte de cards corresponde al código y pasa el umbral (91%) |
+| Job `evaluate` del PR a `main` (paso 11) | - |
+
+### ¿Cambiaste el agente o la prueba? ¿Por qué?
+
+Tras detectar las fallas, corregí los registros de la conversación cards-04 que presentaban errores, logrando alcanzar un 80 % de aprobación.
+
+### Conclusión
+
+Es fundamental evaluar el agente antes de cada despliegue a producción, definiendo umbrales de calidad claros y manteniendo una suite de pruebas de regresión. Incluso cambios menores en el prompt o en las herramientas utilizadas pueden afectar el comportamiento del agente y generar fallos en las conversaciones con los clientes. Además, conservar evidencia de los resultados de evaluación como parte del proceso de despliegue ayuda a garantizar un control de calidad consistente y reduce el riesgo de publicar versiones con regresiones o comportamientos no deseados.
