@@ -119,3 +119,35 @@ Primero optimizaría las llamadas a **Foundry** en turnos con tools (`data_query
 ### Conclusión
 
 La instrumentación con OpenTelemetry y `azure-monitor-opentelemetry` en `ca-agent-chat-02--0000003` permitió observar en `appi-team-02` cada turno (`chat.turn`), decisión (`chat.decision`), tool hija y llamada HTTP a Foundry, AI Search, Cosmos DB y MCP sin exponer mensajes ni datos de clientes. Esto hace visibles fallos ocultos por la resiliencia (como el arranque en frío de `get_cards`) y permite priorizar optimizaciones con datos reales de `p95` y tokens.
+
+## Sesión 11 — Evaluación de conversaciones
+
+Equipo: `team-02`. Dominio: `cards`. Juez: `panel` (`decision-1` y `G-Eval`), con `AGENT_RUNTIME=agent_framework`, `KNOWLEDGE_BASE=azure_search` (`idx-team-02`), MCP compartido y sin `COSMOS_ENDPOINT`.
+
+| Corrida | Conversaciones que pasan | Turnos que pasan | Turnos juzgados / en disputa | Acuerdo de los jueces | Tokens (entrada / salida) |
+|---|---|---|---|---|---|
+| Tu rama (paso 8, `407.66 s`) | `10 / 10 (100 %)` | `25 / 25 (100 %)` | `17 / 0` | `100 %` | `58439 / 21090` |
+| Tu conversación, `cards-AIE33CQP` (paso 9, `69.21 s`) | `1 / 1 (100 %)` | `3 / 3 (100 %)` | `2 / 0` | `100 %` | `10166 / 3104` |
+| Reporte del equipo (PR `#51`, `s11_AIE_34PC`) | `10 / 11 (91 %)` | `26 / 27 (96 %)` | `19 / 0` | `100 %` | `74483 / 29287` |
+
+### Lo que falló y por qué
+
+| Conversación | Turno | Control en `NO` | ¿El agente, la prueba o inestable? | Evidencia |
+|---|---|---|---|---|
+| Ninguna (tu rama) | — | — | — | `10/10` base y `cards-AIE33CQP` aprobaron sin disputas (`cards-conversations-20261130-234504.json` y `cards-conversations-20261130-234851.json`). |
+| `cards-c02` (reporte PR `#51`) | `2` | `tools` (`tools_ok: False`) | Inestable / agente (no invocó `get_credit_line`) | `evals/reports/cards.json` en `origin/s11_AIE_34PC` (`regressions: []`). |
+
+### Lo que dijo el pipeline
+
+| Momento | Salida de `uv run eval --check` |
+|---|---|
+| Antes de subir el reporte (PR `#51`) | `ok: el reporte de cards corresponde al código y pasa el umbral (91%)` (huella `602131e...`, `regressions: []`, ya mergeado en `equipo-02` @ `6dd7af4`). |
+| Job `evaluate` del PR a `main` (paso 13) | *(Pendiente: el capitán aún no abre/mergea el PR `equipo-02` → `main`; `origin/main` sigue en `6c45f9a`)* |
+
+### ¿Cambiaste el agente o la prueba? ¿Por qué?
+
+No fue necesario modificar el agente ni las conversaciones base: con `AGENT_RUNTIME=agent_framework`, el índice `idx-team-02` (`29 chunks`), el MCP compartido (`3 tools` de `cards`) y la normalización de espacios en `_normalize` (`S/ ` y `%`), los `25` turnos base y los `3` turnos de `cards-AIE33CQP` pasaron todos los controles y obtuvieron `100 %` de acuerdo entre `decision-1` y `G-Eval`.
+
+### Conclusión
+
+Se implementó `EvaluateConversation`, `PanelJudge`, el módulo `report.py` con huella `sha256` y los comandos `--conversations` / `--check` en el CLI (`181 passed` en `uv run --no-sync pytest`). La evaluación end-to-end contra Azure alcanzó `100 %` de aprobación sin disputas entre jueces, dejando lista la rama `s11_AIE_33CQP` (sin alterar `deploy-agent.yaml`, `Dockerfile` ni `evals/reports/`, reservados para el capitán).
