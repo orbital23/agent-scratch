@@ -3,6 +3,7 @@ from typing import Annotated, Any, Self
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
+from agent.domain.guardrail import GuardLayer
 from agent.domain.knowledge import Citation, SearchHit
 
 Message = dict[str, Any]  # formato OpenAI; desde S6 también el pedido de tools del modelo y role "tool"
@@ -106,11 +107,13 @@ class ToolStatus(StrEnum):
     PENDING_APPROVAL = "pending_approval"  # acción sensible: espera la decisión del asesor, no se ejecutó
     REJECTED = "rejected"  # S8: el asesor rechazó la acción sensible, no se ejecutó
 
+
 class Decision(StrEnum):
     """Lo que decide el asesor sobre una acción sensible pendiente (S8)."""
 
     APPROVE = "approve"
     REJECT = "reject"
+
 
 class ToolResult(BaseModel):
     """Qué pasó con una tool pedida. content vuelve al modelo como observación."""
@@ -136,6 +139,7 @@ class AgentTurn(BaseModel):
     tools: list[ToolResult] = []
     pending_action: ToolCall | None = None  # S8: la acción sensible que pidió el modelo y espera al asesor
     hits: list[SearchHit] = []  # lo que se recuperó: lo usan la evaluación y el juez; no sale en la API
+    blocked: GuardLayer | None = None  # S12: el guardrail que reemplazó la respuesta por REFUSAL, si alguno lo hizo
 
 
 class IntentDetected(BaseModel):
@@ -152,7 +156,6 @@ class AnswerDelta(BaseModel):
 
 # lo que entrega ChatModel.stream; el último es ModelResult (respondió) o ToolRequest (pidió tools)
 type ModelEvent = IntentDetected | AnswerDelta | ModelResult | ToolRequest
-
 class Skill(BaseModel):
     """Cómo trabaja el agente en su dominio (S7): instrucciones, las tools que puede usar y cuándo debe parar."""
 
@@ -164,6 +167,5 @@ class Skill(BaseModel):
 
 # lo que entrega AgentRuntime.run: los eventos del modelo y de cada tool; el último es ModelResult, con el consumo total
 type RuntimeEvent = IntentDetected | AnswerDelta | ToolCall | ToolResult | ModelResult
-
 # lo que entrega ChatService.handle_stream: cada tool pedida y su resultado, después la respuesta; el último es AgentTurn
 type TurnEvent = IntentDetected | AnswerDelta | ToolCall | ToolResult | AgentTurn
