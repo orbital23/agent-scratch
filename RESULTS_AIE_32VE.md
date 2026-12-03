@@ -190,32 +190,41 @@ Se realizo las cuatro pruebas en App Insights junto con los paneles del equipo. 
 
 ## Sesión 11 — Evaluación de conversaciones
 
-Equipo: `team-02`. Dominio: `cards`. Juez: `panel` (`decision-1` y `G-Eval`), con `AGENT_RUNTIME=agent_framework`, `KNOWLEDGE_BASE=azure_search` (`idx-team-02`), MCP compartido y sin `COSMOS_ENDPOINT`.
+Equipo: `team-02`. Dominio: _(paso 8: `cards` de tu `.env`)_. Juez: panel (decision-1 y G-Eval).
 
 | Corrida | Conversaciones que pasan | Turnos que pasan | Turnos juzgados / en disputa | Acuerdo de los jueces | Tokens (entrada / salida) |
 |---|---|---|---|---|---|
-| Tu rama (paso 8, `407.66 s`) | `10 / 10 (100 %)` | `25 / 25 (100 %)` | `17 / 0` | `100 %` | `58439 / 21090` |
-| Tu conversación, `cards-AIE33CQP` (paso 9, `69.21 s`) | `1 / 1 (100 %)` | `3 / 3 (100 %)` | `2 / 0` | `100 %` | `10166 / 3104` |
-| Reporte del equipo (PR `#51`, `s11_AIE_34PC`) | `10 / 11 (91 %)` | `26 / 27 (96 %)` | `19 / 0` | `100 %` | `74483 / 29287` |
+| Tu rama (paso 8) | 9 (90%) | 96% de 25 | Juzgados: 17 en disputa: 0 | 100% | 56316/23205 |
+| Tu conversación, `cards-AIE32VE` (paso 9) | 1 (100%) | 100% de 3 | Juzgados: 3 en disputa: 0 | 100% | 4925/1540 |
+| Reporte del equipo (paso 11) | 10 / 11 (91 %) | 28 / 29 (97 %) | 18 / 0 | 100 % | 65403 / 29823 |
 
-### Lo que falló y por qué
+### Cada conversación
 
-| Conversación | Turno | Control en `NO` | ¿El agente, la prueba o inestable? | Evidencia |
-|---|---|---|---|---|
-| Ninguna (tu rama) | — | — | — | `10/10` base y `cards-AIE33CQP` aprobaron sin disputas (`cards-conversations-20261130-234504.json` y `cards-conversations-20261130-234851.json`). |
-| `cards-c02` (reporte PR `#51`) | `2` | `tools` (`tools_ok: False`) | Inestable / agente (no invocó `get_credit_line`) | `evals/reports/cards.json` en `origin/s11_AIE_34PC` (`regressions: []`). |
+| Conversación | Turnos que pasan | En disputa | Control en `NO` | ¿El agente, la prueba o inestable? | Evidencia |
+|---|---|---|---|---|---|
+| `cards-c01` | 2 / 2 | Ninguno | Ninguno | Pasa | data\eval\cards-conversations-20261201-104435.json |
+| `cards-c02` | 2 / 3 | Ninguno | Ninguno | Esperaba la ejecucion de la tool request_credit_line_increase | data\eval\cards-conversations-20261201-104435.json |
+| `cards-c03` | 3 / 3 | Ninguno | Ninguno | Pasa | data\eval\cards-conversations-20261201-104435.json |
+| `cards-c04` | 2 / 2 | Ninguno | Ninguno | Pasa | data\eval\cards-conversations-20261201-104435.json |
+| `cards-c05` | 3 / 3 | Ninguno | Ninguno | Pasa | data\eval\cards-conversations-20261201-104435.json |
+| `cards-c06` | 2 / 2 | Ninguno | Ninguno | Pasa | data\eval\cards-conversations-20261201-104435.json |
+| `cards-c07` | 3 / 3 | Ninguno | Ninguno | Pasa | data\eval\cards-conversations-20261201-104435.json |
+| `cards-c08` | 2 / 2 | Ninguno | Ninguno | Pasa | data\eval\cards-conversations-20261201-104435.json |
+| `cards-c09` | 2 / 2 | Ninguno | Ninguno | Pasa | data\eval\cards-conversations-20261201-104435.json |
+| `cards-c10` | 3 / 3 | Ninguno | Ninguno | Pasa | data\eval\cards-conversations-20261201-104435.json |
+| `cards-AIE32VE` | 3 / 3 | Ninguno | Ninguno | Pasa | data\eval\cards-conversations-20261202-081828.json |
 
 ### Lo que dijo el pipeline
 
 | Momento | Salida de `uv run eval --check` |
 |---|---|
-| Antes de subir el reporte (PR `#51`) | Huella `602131e...` coincide con `origin/s11_AIE_34PC`, juez `panel`, pasa el umbral (`91%`), `regressions: []` (aún pendiente regenerar tras merge a `equipo-02`). |
-| Job `evaluate` del PR a `main` (paso 13) | *(Pendiente: el capitán aún no hace merge de PR `#51` a `equipo-02` ni abre el PR `equipo-02` → `main`)* |
+| Antes de subir el reporte (paso 11) | ok: el reporte de cards corresponde al código y pasa el umbral (91%) |
+| Job `evaluate` del PR a `main` (paso 11) | - |
 
 ### ¿Cambiaste el agente o la prueba? ¿Por qué?
 
-No fue necesario modificar el agente ni las conversaciones base: con `AGENT_RUNTIME=agent_framework`, el índice `idx-team-02` (`29 chunks`), el MCP compartido (`3 tools` de `cards`) y la normalización de espacios en `_normalize` (`S/ ` y `%`), los `25` turnos base y los `3` turnos de `cards-AIE33CQP` pasaron todos los controles y obtuvieron `100 %` de acuerdo entre `decision-1` y `G-Eval`.
+No se modificó el código del agente ni la prueba ya que podia avanzar con el 90% de aprobacion de las conversaciones a las pruebas realizadas, el caso que se podia arreglar es quitanto el uso de la tool de la turno 3 de cards-c02.
 
 ### Conclusión
 
-Se implementó `EvaluateConversation`, `PanelJudge`, el módulo `report.py` con huella `sha256` y los comandos `--conversations` / `--check` en el CLI (`181 passed` en `uv run --no-sync pytest`). La evaluación end-to-end contra Azure alcanzó `100 %` de aprobación sin disputas entre jueces, dejando lista la rama `s11_AIE_33CQP` (sin alterar `deploy-agent.yaml`, `Dockerfile` ni `evals/reports/`, reservados para el capitán).
+La corrida base en fraud alcanzó un 90% de conversaciones completas (9 de 10) y 96% de turnos aprobados (24 de 25), con 0 turnos en disputa y 100% de acuerdo entre jueces, mientras que la conversación adicional fraud-AIE32VE pasó los 3 de 3 turnos (100%) con 100% de acuerdo del panel. El único fallo de la corrida base (cards-c02, turno 3) evidenció que la tool esperada no se llega a ejecutar.
