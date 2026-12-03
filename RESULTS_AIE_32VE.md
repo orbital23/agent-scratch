@@ -156,7 +156,6 @@ El problema recurrente en el que la api falla en los primeros intentos porque no
 
 Se llego a desplegar en Azure Container Apps (ca-agent-chat-02--0000002) se llego a desplegar sin secretos en el repositorio ni API keys, se llego a realizar las pruebas respectivas al agente, preguntas y respuestas ademas con actuar del asesor.
 
-
 ## Sesión 11 — Evaluación de conversaciones
 
 Equipo: `team-02`. Dominio: _(paso 8: `cards` de tu `.env`)_. Juez: panel (decision-1 y G-Eval).
