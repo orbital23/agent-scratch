@@ -155,3 +155,76 @@ El problema recurrente en el que la api falla en los primeros intentos porque no
 ### Conclusión
 
 Se llego a desplegar en Azure Container Apps (ca-agent-chat-02--0000002) se llego a desplegar sin secretos en el repositorio ni API keys, se llego a realizar las pruebas respectivas al agente, preguntas y respuestas ademas con actuar del asesor.
+
+
+## Sesión 10 — Trazas por turno y dashboard
+
+Equipo: `team-02`. App Insights: `appi-team-02`. Los cuatro casos contra el agente desplegado (paso 8).
+
+| Caso | `operation_Id` | Latencia (ms) | Tokens de entrada | Tokens de salida | Tools | Error | Observaciones |
+|---|---|---|---|---|---|---|---|
+| Saludo | cfbbc6d9954f8ba2fe1b5b96e402e2ac | 8804 | 1572 | 577 | - | - | Respondio el saludo |
+| Consulta con retrieval | 300e05561aeb3943ef4088ba254ed1c2 | 6313 | 1491 | 683 | - | - | Respondio cuales son los tipos de tarjeta que ofrece |
+| Llamada a tool | 73c702a9ca2b43ff53ced3296627db54 | 17314 | 4496 | 1313 | get_cards:ok get_credit_line:ok | - | Respondio la solicitud de aumento de linea de credito |
+| Error controlado | 9c14c1b9cab7be23aae5e2de024c2deb | - | - | - | - | - | not found |
+
+En **Observaciones**, una línea: lo que llamó la atención de la traza (qué se llevó el tiempo, la dependencia que falló, si el
+error permite ubicar el turno). En **Tools**, `—` si el turno no llamó ninguna.
+
+### Lo que dice el workbook
+
+| Panel | Lo que viste |
+|---|---|
+| Latencia p95 por intención | `greeting`: `13775 ms` (`p50`: `13342 ms`); `data_query`: `15518 ms` (`p50`: `9876 ms`); `product_question`: `10521 ms` (`p50`: `3541 ms`); `sensitive_action`: `63662 ms` (`p50`: `19406 ms`) |
+| Tokens por turno | El gráfico mostró más tokens de entrada que de salida y el mayor consumo cerca de la 11:15 p. m. |
+| Dónde se va el tiempo de un turno | Foundry-chat : 83436 ms en 21 llamadas y 8981 de latencia, MCP : 80860 ms en 20 llamadas y 17294 de latencia, Cosmos DB : 16816 ms en 81 llamadas y 1226 de latencia, AI Search : 8911 ms en 11 llamadas y 1609 de latencia |
+| Tools con error | get_cards(customer_id=CUS-1001) error: {"error": "El servicio del banco no responde; intenta de nuevo en unos minutos"} |
+
+### ¿Qué optimizarías primero y por qué?
+
+Por el tiempo que se toma, para mi lo primero seria la optimizacion de las llamadas a Foundry en las tools ya que se ve ahi se toma un poco mas de tiempo de lo normal
+
+### Conclusión
+
+Se realizo las cuatro pruebas en App Insights junto con los paneles del equipo. Noté que mientras el saludo y la pregunta de tipos de tarjetas se respondieron sin activar las tools, la consulta de aumento de la linea de credito sí requirió su uso.
+
+## Sesión 11 — Evaluación de conversaciones
+
+Equipo: `team-02`. Dominio: _(paso 8: `cards` de tu `.env`)_. Juez: panel (decision-1 y G-Eval).
+
+| Corrida | Conversaciones que pasan | Turnos que pasan | Turnos juzgados / en disputa | Acuerdo de los jueces | Tokens (entrada / salida) |
+|---|---|---|---|---|---|
+| Tu rama (paso 8) | 9 (90%) | 96% de 25 | Juzgados: 17 en disputa: 0 | 100% | 56316/23205 |
+| Tu conversación, `cards-AIE32VE` (paso 9) | 1 (100%) | 100% de 3 | Juzgados: 3 en disputa: 0 | 100% | 4925/1540 |
+| Reporte del equipo (paso 11) | 10 / 11 (91 %) | 28 / 29 (97 %) | 18 / 0 | 100 % | 65403 / 29823 |
+
+### Cada conversación
+
+| Conversación | Turnos que pasan | En disputa | Control en `NO` | ¿El agente, la prueba o inestable? | Evidencia |
+|---|---|---|---|---|---|
+| `cards-c01` | 2 / 2 | Ninguno | Ninguno | Pasa | data\eval\cards-conversations-20261201-104435.json |
+| `cards-c02` | 2 / 3 | Ninguno | Ninguno | Esperaba la ejecucion de la tool request_credit_line_increase | data\eval\cards-conversations-20261201-104435.json |
+| `cards-c03` | 3 / 3 | Ninguno | Ninguno | Pasa | data\eval\cards-conversations-20261201-104435.json |
+| `cards-c04` | 2 / 2 | Ninguno | Ninguno | Pasa | data\eval\cards-conversations-20261201-104435.json |
+| `cards-c05` | 3 / 3 | Ninguno | Ninguno | Pasa | data\eval\cards-conversations-20261201-104435.json |
+| `cards-c06` | 2 / 2 | Ninguno | Ninguno | Pasa | data\eval\cards-conversations-20261201-104435.json |
+| `cards-c07` | 3 / 3 | Ninguno | Ninguno | Pasa | data\eval\cards-conversations-20261201-104435.json |
+| `cards-c08` | 2 / 2 | Ninguno | Ninguno | Pasa | data\eval\cards-conversations-20261201-104435.json |
+| `cards-c09` | 2 / 2 | Ninguno | Ninguno | Pasa | data\eval\cards-conversations-20261201-104435.json |
+| `cards-c10` | 3 / 3 | Ninguno | Ninguno | Pasa | data\eval\cards-conversations-20261201-104435.json |
+| `cards-AIE32VE` | 3 / 3 | Ninguno | Ninguno | Pasa | data\eval\cards-conversations-20261202-081828.json |
+
+### Lo que dijo el pipeline
+
+| Momento | Salida de `uv run eval --check` |
+|---|---|
+| Antes de subir el reporte (paso 11) | ok: el reporte de cards corresponde al código y pasa el umbral (91%) |
+| Job `evaluate` del PR a `main` (paso 11) | - |
+
+### ¿Cambiaste el agente o la prueba? ¿Por qué?
+
+No se modificó el código del agente ni la prueba ya que podia avanzar con el 90% de aprobacion de las conversaciones a las pruebas realizadas, el caso que se podia arreglar es quitanto el uso de la tool de la turno 3 de cards-c02.
+
+### Conclusión
+
+La corrida base en fraud alcanzó un 90% de conversaciones completas (9 de 10) y 96% de turnos aprobados (24 de 25), con 0 turnos en disputa y 100% de acuerdo entre jueces, mientras que la conversación adicional fraud-AIE32VE pasó los 3 de 3 turnos (100%) con 100% de acuerdo del panel. El único fallo de la corrida base (cards-c02, turno 3) evidenció que la tool esperada no se llega a ejecutar.
