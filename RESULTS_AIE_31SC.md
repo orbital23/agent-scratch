@@ -241,3 +241,45 @@ El agente desplegado en `ca-agent-chat-02` funciona con la identidad administrad
 con `Fuentes:` en ~4 s), entra al MCP compartido (la acción aprobada devolvió `CLI-9001`) y guarda el historial en Cosmos DB.
 Cosmos DB es lo que permite aprobar una acción después de reiniciar el proceso (`CLI-9002`); hasta la sesión 8 ese `s`
 daba 404. Ninguna variable que pone Azure es un secreto. Falta anotar la duración del job `deploy`, que se ve en Actions.
+
+## Sesión 10 — Trazas por turno y dashboard
+
+Equipo: `team-02`. App Insights: `appi-team-02`. Los cuatro casos contra el agente desplegado (paso 8).
+
+| Caso | `operation_Id` | Latencia (ms) | Tokens de entrada | Tokens de salida | Tools | Error | Observaciones |
+|---|---|---|---|---|---|---|---|
+| Saludo | `4c289d9b418a29309c5f8ea6a994827f` | 2 637 | 1 374 | 179 | — | — | `greeting` con 1 llamada al modelo (1 580 ms de los 2 637); igual hace embeddings (222 ms) y búsqueda en AI Search (107 ms) aunque no las usa |
+| Consulta con retrieval | `4638f2e937e64ad12ab54ff0d7df13cc` | 4 988 | 1 621 | 446 | — | — | "¿Qué beneficios tiene la Visa Clásica?": embeddings (222 ms) y `idx-team-02` (120 ms) dentro del turno; el tiempo se lo lleva el chat de `gpt-5-mini` (3 140 ms) y 768 ms en pedir tokens a la identidad administrada |
+| Llamada a tool | `256bd7924cef2dfba42c75d665e3d986` | 4 216 | 4 874 | 283 | `get_cards:ok get_credit_line:ok` | — | `tool get_cards` y `tool get_credit_line` con sus `POST /mcp` (146 ms en total); 3 llamadas al modelo (2 730 ms) |
+| Error controlado | `8eb2f5c5cf8eae3d850fef7dbf996e6d` | 7 | — | — | — | `not_found` | `chat.decision` con `success = False` y `agent.error = not_found`; solo leyó Cosmos DB (404) y `az rest` devolvió "no hay una acción pendiente call-inventada en esta sesión". El `operation_Id` ubica el turno |
+
+Un primer intento de la llamada a tool (`c2f51993c067981ffa5d4b4f2cbd4c89`, 27 910 ms) falló: `get_cards` y `get_credit_line`
+esperaron 10 s cada una en el MCP y terminaron en error ("El servicio del banco no responde"). La traza lo muestra en rojo en
+`tool get_cards` / `tool get_credit_line`. El primer saludo además dio timeout en `/health` (la réplica estaba fría).
+
+### Lo que dice el workbook
+
+Consultas KQL sobre `appi-team-02` con `az monitor app-insights query`, últimos 7 días (8 turnos: las pruebas de las sesiones 9
+y 10).
+
+| Panel | Lo que viste |
+|---|---|
+| Latencia p95 por intención | `data_query` 27 910 ms (p50 4 216, el p95 es el turno con el MCP caído), `sensitive_action` 22 554 ms, `product_question` 4 988 ms, `greeting` 3 093 ms. Ningún turno con error |
+| Tokens por turno | 2 821 de entrada y 776 de salida en promedio, 1.9 llamadas al modelo por turno; el máximo de entrada es la consulta con tools (4 874) y el de salida una acción sensible (2 558) |
+| Dónde se va el tiempo de un turno | Foundry chat 45.8 s (15 llamadas, p95 9.5 s) y MCP 40.4 s (14 llamadas, p95 10 s); muy lejos quedan decision-1 de los guardrails (3.4 s), embeddings (1.6 s), token de la identidad administrada (1.1 s), AI Search (1.0 s) y Cosmos DB (0.85 s en 64 llamadas) |
+| Tools con error | `get_cards` 2 de 3 y `get_credit_line` 2 de 3 con `error` (los timeouts del MCP compartido); `request_credit_line_increase` 1 `pending_approval` y 1 `ok` |
+
+### ¿Qué optimizarías primero y por qué?
+
+El MCP compartido. Cuando falla, cada tool espera 10 s antes de dar error, y dos tools seguidas llevan un turno de ~4 s a ~28 s
+sin dar respuesta útil: es casi todo el tiempo del MCP en el panel y la causa del p95 de `data_query`. Bajaría ese timeout o
+cortaría el turno en la primera tool que falla por timeout, en vez de intentar la siguiente. Después, el chat de `gpt-5-mini`,
+que se lleva la mayor parte del tiempo en los turnos sanos (las acciones sensibles pasan de 20 s por los tokens de salida).
+Además, el saludo no necesita embeddings ni búsqueda.
+
+### Conclusión
+
+Cada turno del agente desplegado queda en `appi-team-02` como un `chat.turn` con su intención, tokens, llamadas al modelo y
+tools, y debajo cada dependencia: Foundry, AI Search, Cosmos DB y el MCP. Con el `operation_Id` se ubica un turno y se ve qué
+se llevó el tiempo; el error controlado sale como `chat.decision` fallido con `agent.error = not_found`. Las trazas muestran
+que el cuello de botella no es la búsqueda ni Cosmos DB (milisegundos), sino el modelo y, cuando falla, el MCP compartido.
