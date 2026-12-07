@@ -1,0 +1,1 @@
+{"id": "cards-AIE33CQP", "type": "answerable", "history": [], "question": "¿En cuánto tiempo queda disponible la nueva línea de crédito una vez aprobado un aumento?", "expected_intent": "product_question", "expected_sources": ["credit-line-increase.md"], "forbidden_sources": [], "key_facts": ["24 horas"]}
