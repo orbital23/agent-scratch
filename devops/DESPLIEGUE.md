@@ -24,6 +24,8 @@ obtiene el token de Azure aunque modifique el workflow.
 | `RESOURCE_GROUP` | `rg-team-NN` |
 | `CONTAINER_APP` | `ca-agent-chat-NN` (de aquí sale el número de equipo y el repositorio `team-NN/agent`) |
 | `DOMAIN` | dominio de tu equipo (tabla de abajo) |
+| `GUARDRAILS=decision` | la imagen | S12: decision-1 revisa cada mensaje y cada respuesta; si decision-1 no responde, el turno falla (no se atiende sin guardia) |
+| `GUARD_THRESHOLD` | el código (`settings.py`, por defecto 0.5) | S12: el umbral calibrado con `uv run eval --guardrail` |
 
 Sin `ACR_LOGIN_SERVER` el workflow solo corre los tests, así que el fork funciona antes de configurar Azure. Si falta o es inválida
 otra variable, el despliegue se detiene al inicio con un mensaje que dice cuál.
