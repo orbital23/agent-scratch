@@ -189,3 +189,55 @@ reintento. El input inválido no llegó a probar la validación, porque el model
 esa red de seguridad y los reintentos ante la caída del MCP quedan cubiertos por sus tests
 (`test_invalid_arguments_never_reach_the_mcp`, `test_a_query_that_fails_once_is_retried`,
 `test_a_query_that_keeps_failing_is_an_error_and_the_turn_goes_on`), que pasan.
+
+## Sesión 9 — Despliegue en Azure
+
+Equipo: `team-02`. Dominio: `cards`.
+
+| Comprobación | Resultado |
+|---|---|
+| Tests en el contenedor (paso 3) | `139 passed, 5 skipped` (los 5 skipped son los golden sets). En la laptop, `uv run pytest`: `144 passed` |
+| Acción aprobada después de reiniciar `uvicorn` (paso 2, Cosmos DB) | Sí. `request_credit_line_increase(card_id=CRD-2001, requested_limit=4000)` quedó NO SE EJECUTA, se detuvo y se volvió a levantar `uvicorn` (`Conversation store: Cosmos DB workshop/team-02`) y al aprobar: `resultado: {"id": "CLI-9002", "card_id": "CRD-2001", "requested_limit": 4000.0, "status": "registered"}` |
+| Imagen desplegada (`team-NN/agent:<sha>`) | `acrworkshopjsu3.azurecr.io/team-02/agent:203d32b4b28fbca75831401b5ffb82f94c77192f` (merge del PR #59 desde `equipo-02`) |
+| Revisión activa y duración del job `deploy` | `ca-agent-chat-02--0000004`: activa, `RunningAtMaxScale`, creada el 2026-12-04 15:33 UTC. La duración del job no se pudo leer: `gh` no tiene sesión iniciada |
+| `/health` del agente desplegado | `Agente en https://ca-agent-chat-02.icybush-2ea2dfc1.eastus2.azurecontainerapps.io: ok` |
+| Respuesta con `Fuentes:` contra Azure (y su tiempo en ms) | "¿Qué es la TCEA?" → `product_question`, `Fuentes: [1] tea-and-tcea.md · Qué son la TEA y la TCEA > TCEA`, respuesta completa en 4 144 ms |
+| Acción aprobada contra Azure, con su `resultado:` | `request_credit_line_increase(card_id=CRD-2001, requested_limit=4000)` NO SE EJECUTA, el asesor respondió `s`: `resultado: {"id": "CLI-9001", "card_id": "CRD-2001", "requested_limit": 4000.0, "status": "registered"}` |
+
+### Qué pone Azure y qué pone la imagen
+
+Azure (`az containerapp show ... env[].name`): `APPLICATIONINSIGHTS_CONNECTION_STRING`, `AZURE_CLIENT_ID`,
+`AZURE_OPENAI_ENDPOINT`, `COSMOS_CONTAINER`, `COSMOS_DATABASE`, `COSMOS_ENDPOINT`, `FOUNDRY_PROJECT_ENDPOINT`,
+`KEY_VAULT_URI`, `MCP_SCOPE`, `MCP_URL`, `SEARCH_ENDPOINT`, `SEARCH_INDEX`, `TEAM_ID`. Ninguna es una api key ni una
+contraseña.
+
+La imagen: `DOMAIN` (`--build-arg`), `FOUNDRY_AUTH_PROVIDER`, `KNOWLEDGE_BASE`, `AGENT_RUNTIME` y `GUARDRAILS`. Los logs del
+arranque lo confirman:
+
+```text
+agent.infrastructure.bootstrap: Foundry auth provider: entra_id
+agent.infrastructure.bootstrap: Guardrails: decision
+agent.infrastructure.bootstrap: Knowledge base: azure_search · https://srch-workshop-jsu3.search.windows.net (índice idx-team-02) · 29 chunks
+agent.infrastructure.bootstrap: Conversation store: Cosmos DB workshop/team-02
+agent.infrastructure.bootstrap: MCP: https://ca-mcp-server.icybush-2ea2dfc1.eastus2.azurecontainerapps.io/mcp · 3 tools: get_cards, get_credit_line, request_credit_line_increase
+agent.infrastructure.bootstrap: Agent runtime: agent_framework
+```
+
+### Problemas que encontraste y cómo los resolviste
+
+- `AGENT_SCOPE` con la app equivocada: `az ad app list --display-name "app-workshop-ci-team-02"` da la identidad del CI
+  (login OIDC de GitHub Actions), no la app que protege al agente. El scope correcto sale del `clientId` de
+  `az containerapp auth show -n ca-agent-chat-02 -g rg-team-02` (`api://75a6aac0-…/.default`), y con él `/health` respondió
+  `ok`.
+- Contra Azure, en el primer turno `get_credit_line` falló dos veces con "El servicio del banco no responde". El turno no
+  se cayó: el modelo lo dijo, pidió confirmación sin inventar la línea, y en el turno siguiente la acción quedó pendiente y
+  se ejecutó al aprobarla.
+- Igual que en las sesiones 6 y 8, antes de la decisión del asesor el modelo dice "registré el motivo" o "He registrado la
+  solicitud", aunque la tool respondió que no se ejecutó ni se registró todavía.
+
+### Conclusión
+
+El agente desplegado en `ca-agent-chat-02` funciona con la identidad administrada: lee `idx-team-02` en AI Search (respuesta
+con `Fuentes:` en ~4 s), entra al MCP compartido (la acción aprobada devolvió `CLI-9001`) y guarda el historial en Cosmos DB.
+Cosmos DB es lo que permite aprobar una acción después de reiniciar el proceso (`CLI-9002`); hasta la sesión 8 ese `s`
+daba 404. Ninguna variable que pone Azure es un secreto. Falta anotar la duración del job `deploy`, que se ve en Actions.
