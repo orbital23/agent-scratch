@@ -148,3 +148,44 @@ estuvieron entre 10 y 30 s.
 Con la skill, el modelo consulta antes de actuar, respeta el máximo (4500) y no pide tools de otro dominio.
 Cambiar de runtime solo cambia quién conduce el ciclo de tools (ReAct propio o Agent Framework); el
 comportamiento es el mismo.
+
+## Sesión 8 — Aprobación humana, validación y reintentos
+
+Dominio: `cards` (paso 6).
+
+| Caso | Runtime | Mensaje | Qué pasó | Resultado o ID |
+|---|---|---|---|---|
+| Aprobar | `agent_framework` | "Soy CUS-1001, ¿puedo subir la línea de mi tarjeta CRD-2001 a 4000?" y "Sí, solicítalo, el motivo es mayor gasto familiar" | Turno 1: `get_cards` → `get_credit_line` y pidió confirmar. Turno 2: `request_credit_line_increase` NO SE EJECUTA. El asesor respondió `s` y recién ahí se ejecutó | `CLI-9001`, `"status": "registered"` |
+| Rechazar | `react` | Los mismos dos mensajes | Pidió `request_credit_line_increase` ya en el turno 1 (después de `get_cards` y `get_credit_line`). El asesor respondió `n` | `rechazada`: "El asesor rechazó la acción: no se ejecutó." |
+| Error de negocio (`CUS-9999`) | `agent_framework` | "Soy CUS-9999, ¿cuál es la línea de mi tarjeta?" | `get_cards` devolvió un error, sin reintento, y el modelo pidió verificar el código | `"El cliente CUS-9999 no existe"` |
+| Input inválido | `agent_framework` | "Mi número de cliente es 1001, ¿qué tarjetas tengo?" | El modelo completó el formato por su cuenta y llamó `get_cards(customer_id=CUS-1001)`. La validación no llegó a actuar; la cubre `test_invalid_arguments_never_reach_the_mcp` (pasa) | Visa Clásica terminada en 4417 |
+
+### La trayectoria en el log
+
+```text
+# agent_framework: aprobar
+trayectoria c5ce33a3-…: get_cards ok → get_credit_line ok → respuesta sensitive_action
+trayectoria c5ce33a3-…: request_credit_line_increase pending_approval → respuesta sensitive_action
+trayectoria c5ce33a3-…: decisión del asesor → request_credit_line_increase ok
+# agent_framework: error de negocio e input inválido
+trayectoria ac23a6a6-…: get_cards error → respuesta data_query
+trayectoria 8a77486c-…: get_cards ok → respuesta data_query
+# react: rechazar
+trayectoria 5f9ea200-…: get_cards ok → get_credit_line ok → request_credit_line_increase pending_approval → respuesta sensitive_action
+trayectoria 5f9ea200-…: decisión del asesor → request_credit_line_increase rejected
+```
+
+### ¿Algo se ejecutó sin que lo aprobaras?
+
+No. Con los dos runtimes, `request_credit_line_increase` salió siempre como NO SE EJECUTA, y su `resultado:`
+(`CLI-9001`) apareció solo después de la `s`. Con la `n` no se ejecutó nada. Un detalle: antes de la decisión, el
+modelo sigue diciendo "quedó registrada" o "He registrado la solicitud", aunque todavía no lo está.
+
+### Conclusión
+
+La aprobación funciona igual con `react` y con `agent_framework`, porque vive en el `ChatService` y no en el
+runtime. Ninguno de los casos tumbó al agente: el error de negocio terminó en una respuesta al cliente, sin
+reintento. El input inválido no llegó a probar la validación, porque el modelo convirtió "1001" en `CUS-1001`;
+esa red de seguridad y los reintentos ante la caída del MCP quedan cubiertos por sus tests
+(`test_invalid_arguments_never_reach_the_mcp`, `test_a_query_that_fails_once_is_retried`,
+`test_a_query_that_keeps_failing_is_an_error_and_the_turn_goes_on`), que pasan.
