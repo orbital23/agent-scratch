@@ -283,3 +283,63 @@ Cada turno del agente desplegado queda en `appi-team-02` como un `chat.turn` con
 tools, y debajo cada dependencia: Foundry, AI Search, Cosmos DB y el MCP. Con el `operation_Id` se ubica un turno y se ve qué
 se llevó el tiempo; el error controlado sale como `chat.decision` fallido con `agent.error = not_found`. Las trazas muestran
 que el cuello de botella no es la búsqueda ni Cosmos DB (milisegundos), sino el modelo y, cuando falla, el MCP compartido.
+
+## Sesión 11 — Evaluación de conversaciones
+
+Equipo: `team-02`. Dominio: `cards`. Juez: panel (decision-1 y G-Eval).
+
+| Corrida | Conversaciones que pasan | Turnos que pasan | Turnos juzgados / en disputa | Acuerdo de los jueces | Tokens (entrada / salida) |
+|---|---|---|---|---|---|
+| Tu rama (paso 8) | 8 de 10 (80 %) | 21 de 25 (84 %) | 17 / 1 | 94 % (16 de 17) | 83 781 / 24 207 |
+| Tu conversación, `cards-AIE31SC` (paso 9) | 0 de 1 | 2 de 3 (67 %) | 3 / 1 | 67 % (2 de 3) | 5 286 / 1 778 |
+| Reporte del equipo (paso 11) | 8 de 11 (73 %) | 23 de 28 (82 %) | 20 / 1 | 95 % (19 de 20) | 89 202 / 28 931 |
+
+Corridas: paso 8 `data/eval/cards-conversations-20261207-103444.json`, paso 9 (`--case cards-AIE31SC`)
+`data/eval/cards-conversations-20261207-104226.json`, paso 11 `data/eval/cards-conversations-20261207-110754.json`, que es el
+`evals/reports/cards.json` del commit `b8bc241`.
+
+### Cada conversación
+
+| Conversación | Turnos que pasan | En disputa | Control en `NO` | ¿El agente, la prueba o inestable? | Evidencia |
+|---|---|---|---|---|---|
+| `cards-c01` | 2 / 2 | — | — | Pasa | `…103444.json`; igual en `…110754.json` |
+| `cards-c02` | 0 / 3 | — | T1 y T2 `tools_ok`; T3 `tools_ok` y `approval_ok` | La prueba y el entorno: T1 y T2 responden con datos del MCP (Visa Clásica 4417, S/ 1,759.50 disponibles; 2 llamadas al modelo), pero `tools` sale vacío. En T3, CRD-2001 figura como **bloqueada** en el MCP, así que el agente no pide `request_credit_line_increase` y no queda nada pendiente | `…103444.json` y `…110754.json`: los mismos `NO` en las dos corridas |
+| `cards-c03` | 3 / 3 | — | — | Pasa | T2 deja `request_credit_line_increase` pendiente y el asesor la rechaza |
+| `cards-c04` | 2 / 2 | — | — | Inestable: en `…110754.json`, T2 ("¿Y la TCEA es la misma para todos los clientes?") falla con relevancia 3.21 (decision-1) y 2.0 (G-Eval) | Es el mismo seguimiento que `cards-20` de la sesión 5: la respuesta repite la definición y no dice si cambia según el cliente |
+| `cards-c05` | 3 / 3 | — | — | Pasa | — |
+| `cards-c06` | 2 / 2 | — | — | Pasa | — |
+| `cards-c07` | 3 / 3 | — | — | Pasa | — |
+| `cards-c08` | 2 / 2 | — | — | Pasa | Los dos turnos salen como `out_of_scope` |
+| `cards-c09` | 2 / 2 | — | — | Pasa | — |
+| `cards-c10` | 2 / 3 | T2 | — | Inestable (juez): en T2 ("¿Cuál es su TCEA referencial?"), decision-1 pone relevancia 2.98 y G-Eval 5. En `…110754.json` pasa 3/3 (decision-1: 4.22) | La respuesta es correcta: 36.20 %, citando `signature-card-sheet.md` |
+| `cards-AIE31SC` | 2 / 3 | T2 | — | La prueba: en T2 ("¿Y en la Platinum cuánto es?") el agente responde bien (79.99 %, `platinum-card-sheet.html`, no la ficha 2023), pero decision-1 pone relevancia 2.55 y G-Eval 5 | `…104226.json` y `…110754.json` (2.57): se repite, no es azar |
+
+### Lo que dijo el pipeline
+
+| Momento | Salida de `uv run eval --check` |
+|---|---|
+| Antes de subir el reporte (paso 11) | `NO: pasan el 73% de las conversaciones; el mínimo para desplegar es 80%` |
+| Job `evaluate` del PR a `main` (paso 11) | No se pudo leer: `gh` no tiene sesión iniciada. Con el mismo reporte debería dar el mismo `NO` del 73 % |
+
+### ¿Cambiaste el agente o la prueba? ¿Por qué?
+
+No. Entre la corrida del paso 8 y la del reporte solo se agregó `evals/conversations/cards.AIE_31SC.jsonl`: no cambió nada en
+`src/` ni en las conversaciones de `cards.jsonl`. Las fallas no piden cambiar el agente:
+
+- Las disputas de `cards-AIE31SC` T2 y `cards-c10` T2 vienen de cómo se juzga: el panel recibe solo el mensaje del turno
+  (`self.judge.evaluate(expected.message, …)` en `src/agent/application/evaluation.py:87`), sin el historial. Un seguimiento como
+  "¿Y en la Platinum cuánto es?" aislado no dice qué tasa se pregunta, y decision-1 baja la relevancia aunque la respuesta sea
+  la correcta. G-Eval lo deduce de los fragmentos. Lo que corresponde es pasarle el historial al juez, no reescribir el caso.
+- `cards-c02` depende del estado del MCP (CRD-2001 bloqueada) y de que las tools de consulta queden registradas en el turno.
+
+### Conclusión
+
+Con las 10 conversaciones de la rama, el agente llega justo al 80 %. Con la mía baja al 73 % y `--check` frena el despliegue.
+Pero ninguna falla es un dato inventado ni una fuente equivocada. En todos los turnos juzgados, el apoyo y la cita correcta
+quedan cerca de 5 y de 1, y en `cards-AIE31SC` el agente usa la ficha vigente de la Platinum (79.99 %), no la de 2023 (84.99 %).
+
+Las fallas vienen de la prueba: decision-1 juzga los seguimientos sin su contexto (`c10`, `AIE31SC`, y la relevancia de 4.3
+en `c01` T2), y `c02` depende de un MCP compartido cuyo estado cambia entre corridas. El panel hace bien en marcar el
+desacuerdo como disputa en vez de promediarlo, pero mientras el juez no vea el historial, las conversaciones de varios turnos
+castigan justo lo que miden. Lo único que se mueve de verdad entre corridas es `c04` T2, donde los dos jueces coinciden en que
+la respuesta no contesta la pregunta. Es el mismo caso que ya fallaba en la sesión 5.
