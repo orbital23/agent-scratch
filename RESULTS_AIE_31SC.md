@@ -99,3 +99,52 @@ funciona: `simulate_installment` da `Unknown tool` en `mcp_tools.py` y el agente
 sensible nunca se ejecuta, pero el modelo la pide sin consultar antes `get_credit_line` (no revisa el máximo de
 4500) y dice que la registró. El primer texto tarda entre 15 y 50 s, porque cada vuelta con tools es otra llamada
 a un modelo que razona.
+
+
+El cambio de react a MAF
+
+(agent) sebastianchavarry@Sebastians-MacBook-Pro agent-scratch % uv run python dev/chat.py
+
+Conversación con el agente. Escribe "nueva" para otra sesión o "salir" para terminar.
+Tú: ¿Cuál era la línea máxima de mi tarjeta?
+  Agente [data_query]: Para ver la línea máxima necesito identificar su tarjeta. Envíe su código de cliente (CUS-xxxx) o los últimos 4 dígitos de la tarjeta. No comparta el número completo ni sus claves.
+  (primer texto en 8811 ms, respuesta completa en 8988 ms, 1728 tokens de entrada, 452 de salida)
+Tú: nueva
+  (sesión nueva)
+Tú: ¿Cuál era la línea máxima de mi tarjeta?
+  Agente [data_query]: Para ver la línea máxima necesito identificar tu tarjeta. Por favor envía tu código de cliente (CUS-xxxx) o los últimos 4 dígitos de la tarjeta. No compartas el número completo.
+  (primer texto en 11992 ms, respuesta completa en 12507 ms, 1728 tokens de entrada, 450 de salida)
+Tú: 
+
+
+## Sesión 7 — Skills, memoria de trabajo y Agent Framework
+
+Dominio: `cards`. La misma conversación con los dos runtimes (paso 7).
+
+| | `react` | `agent_framework` |
+|---|---|---|
+| Tools pedidas en la consulta | `get_cards` → `get_credit_line` | `get_cards` → `get_credit_line` |
+| La acción sensible quedó **NO SE EJECUTA** | Sí | Sí |
+| Pregunta de memoria respondida sin `→` | No: "no aparece en los fragmentos" | Sí: "El máximo elegible era S/4,500" |
+| Primer texto (ms) | 89 989 | 22 978 |
+| Respuesta completa (ms) | 90 444 | 23 599 |
+| Tokens (entrada / salida) | 4 466 / 1 181 | 4 466 / 2 098 |
+
+### ¿La skill frenó la tool de otro dominio?
+
+Mensaje: "Soy CUS-1001, me robaron la tarjeta CRD-2001, bloquéala por favor". Respuesta: sí; ninguno pidió `block_card`, los dos respondieron `out_of_scope` y mandaron a la app o a la línea de atención.
+
+### Diferencias entre los dos runtimes
+
+Al cambiar `AGENT_RUNTIME` en el `.env`, los dos piden las mismas tools en el mismo orden, muestran la línea y
+el máximo (4500), piden confirmación y responden "He solicitado… pendiente de aprobación". La única diferencia
+fue la pregunta de memoria: `agent_framework` respondió S/4,500 y `react` ofreció volver a consultar. La memoria
+de trabajo la guarda `ChatService` (`chat_service.py:146-149`) y es igual para los dos runtimes, así que esa
+diferencia es variación del modelo. Los 90 s de `react` parecen una demora puntual, porque los demás turnos
+estuvieron entre 10 y 30 s.
+
+### Conclusión
+
+Con la skill, el modelo consulta antes de actuar, respeta el máximo (4500) y no pide tools de otro dominio.
+Cambiar de runtime solo cambia quién conduce el ciclo de tools (ReAct propio o Agent Framework); el
+comportamiento es el mismo.
