@@ -1,0 +1,96 @@
+:root {
+  /* identidad Credicorp (grupocredicorp.com) */
+  --ink: #1a1d21;
+  --ink-2: #3f444b;
+  --muted: #5c636d;
+  --ground: #faf7f3;
+  --panel: #ffffff;
+  --line: #e6e1da;
+  --line-strong: #cfc8be;
+  --teal: #2ad2c9;
+  --teal-deep: #0b7c76;
+  --teal-soft: #e2f7f5;
+  --violet: #aa6db5;
+  --magenta: #e93cac;
+  --magenta-deep: #b8217f;
+  --magenta-soft: #fdeef7;
+  --blocked: #c2362f;
+  --blocked-soft: #fbeceb;
+
+  --radius-control: 8px;
+  --radius-panel: 14px;
+  --shadow-panel: 0 1px 2px rgb(26 29 33 / 0.06), 0 6px 18px -8px rgb(26 29 33 / 0.14);
+
+  --step--1: 0.8125rem;
+  --step-0: 0.9375rem;
+  --step-1: 1.125rem;
+  --step-3: 2.375rem;
+
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-size: var(--step-0);
+  line-height: 1.5;
+  font-feature-settings: "tnum" 1;
+  -webkit-font-smoothing: antialiased;
+  caret-color: var(--magenta);
+}
+
+::selection {
+  background: rgb(42 210 201 / 0.35);
+  color: var(--ink);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+button,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+:focus-visible {
+  outline: 2px solid var(--teal-deep);
+  outline-offset: 2px;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -1,0 +1,511 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-08T16:39:30+00:00",
+  "title": "Design System: Asistente de tarjetas | Credicorp",
+  "extensions": {
+    "colorMeta": {
+      "teal": {
+        "role": "primary",
+        "displayName": "Turquesa Credicorp",
+        "canonical": "oklch(78.2% 0.129 189.2)",
+        "tonalRamp": [
+          "#000f0d",
+          "#012b28",
+          "#044a46",
+          "#026c67",
+          "#09938d",
+          "#01bdb5",
+          "#48e5dc",
+          "#b6fff8"
+        ]
+      },
+      "teal-deep": {
+        "role": "primary",
+        "displayName": "Turquesa profundo",
+        "canonical": "oklch(53.0% 0.090 188.8)",
+        "tonalRamp": [
+          "#000f0d",
+          "#022b28",
+          "#014a46",
+          "#076c67",
+          "#2f918b",
+          "#59b7b0",
+          "#81ded6",
+          "#b7fff8"
+        ]
+      },
+      "teal-soft": {
+        "role": "primary",
+        "displayName": "Turquesa suave",
+        "canonical": "oklch(96.0% 0.022 189.9)",
+        "tonalRamp": [
+          "#020e0d",
+          "#172826",
+          "#324442",
+          "#506260",
+          "#728583",
+          "#96a9a7",
+          "#bbcfce",
+          "#dff4f2"
+        ]
+      },
+      "magenta": {
+        "role": "secondary",
+        "displayName": "Magenta Credicorp",
+        "canonical": "oklch(64.8% 0.232 345.9)",
+        "tonalRamp": [
+          "#1c0011",
+          "#45002f",
+          "#730151",
+          "#a50375",
+          "#d8279d",
+          "#ff5dc1",
+          "#feaeda",
+          "#ffe7f3"
+        ]
+      },
+      "magenta-deep": {
+        "role": "secondary",
+        "displayName": "Magenta profundo",
+        "canonical": "oklch(53.1% 0.202 348.5)",
+        "tonalRamp": [
+          "#1c000f",
+          "#46002d",
+          "#74024d",
+          "#a60370",
+          "#d03c94",
+          "#fb65b9",
+          "#ffaed6",
+          "#ffe7f2"
+        ]
+      },
+      "magenta-soft": {
+        "role": "secondary",
+        "displayName": "Magenta suave",
+        "canonical": "oklch(96.3% 0.020 340.7)",
+        "tonalRamp": [
+          "#11080e",
+          "#2b2027",
+          "#473c43",
+          "#665961",
+          "#897c84",
+          "#aea0a8",
+          "#d4c6ce",
+          "#f8eaf3"
+        ]
+      },
+      "violet": {
+        "role": "tertiary",
+        "displayName": "Violeta Credicorp",
+        "canonical": "oklch(62.6% 0.125 321.3)",
+        "tonalRamp": [
+          "#18001d",
+          "#3d0146",
+          "#5c2366",
+          "#7d4287",
+          "#a265ad",
+          "#c88ad4",
+          "#f0affc",
+          "#fbe7ff"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Tinta",
+        "canonical": "oklch(22.9% 0.009 255.6)",
+        "tonalRamp": [
+          "#090b0f",
+          "#212428",
+          "#3d4045",
+          "#5a5e63",
+          "#7d8186",
+          "#a1a5aa",
+          "#c7cbd0",
+          "#ebeff5"
+        ]
+      },
+      "ink-2": {
+        "role": "neutral",
+        "displayName": "Tinta secundaria",
+        "canonical": "oklch(38.5% 0.014 256.8)",
+        "tonalRamp": [
+          "#080b11",
+          "#20242b",
+          "#3b4047",
+          "#595e65",
+          "#7b8189",
+          "#9fa5ad",
+          "#c5cbd4",
+          "#e9eff8"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Gris de apoyo",
+        "canonical": "oklch(49.7% 0.018 257.2)",
+        "tonalRamp": [
+          "#070b13",
+          "#1e242d",
+          "#3a404a",
+          "#575e68",
+          "#79818b",
+          "#9ea5b0",
+          "#c3cbd7",
+          "#e7effb"
+        ]
+      },
+      "ground": {
+        "role": "neutral",
+        "displayName": "Papel",
+        "canonical": "oklch(97.7% 0.006 75.4)",
+        "tonalRamp": [
+          "#0d0b08",
+          "#262421",
+          "#423f3c",
+          "#605d5a",
+          "#82807c",
+          "#a7a4a0",
+          "#cdcac6",
+          "#f1eeea"
+        ]
+      },
+      "panel": {
+        "role": "neutral",
+        "displayName": "Blanco panel",
+        "canonical": "oklch(100.0% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242424",
+          "#404040",
+          "#5d5d5d",
+          "#808080",
+          "#a4a4a4",
+          "#cacaca",
+          "#eeeeee"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Filo",
+        "canonical": "oklch(91.2% 0.011 76.6)",
+        "tonalRamp": [
+          "#0e0b06",
+          "#27231e",
+          "#433f39",
+          "#615d57",
+          "#847f79",
+          "#a8a49d",
+          "#cfcac3",
+          "#f3eee7"
+        ]
+      },
+      "line-strong": {
+        "role": "neutral",
+        "displayName": "Filo fuerte",
+        "canonical": "oklch(83.6% 0.016 77.1)",
+        "tonalRamp": [
+          "#0f0a05",
+          "#28231c",
+          "#453f37",
+          "#635d54",
+          "#867f76",
+          "#aaa49a",
+          "#d0c9bf",
+          "#f5ede3"
+        ]
+      },
+      "blocked": {
+        "role": "semantic",
+        "displayName": "Rojo bloqueado",
+        "canonical": "oklch(54.4% 0.178 27.6)",
+        "tonalRamp": [
+          "#1f0000",
+          "#4b0002",
+          "#7c0107",
+          "#ac1c1b",
+          "#d64940",
+          "#ff7265",
+          "#ffb5ab",
+          "#fee9e6"
+        ]
+      },
+      "blocked-soft": {
+        "role": "semantic",
+        "displayName": "Rojo suave",
+        "canonical": "oklch(95.5% 0.016 22.1)",
+        "tonalRamp": [
+          "#110808",
+          "#2c2120",
+          "#483c3c",
+          "#675a59",
+          "#8a7d7c",
+          "#afa1a0",
+          "#d5c7c6",
+          "#f9eae9"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Solo el titular del estado vacío de la conversación; 1.875rem bajo 900px."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Título del panel del recorrido y la palabra Credicorp junto al logo."
+      },
+      "figure": {
+        "displayName": "Figure",
+        "purpose": "Montos y datos destacados con cifras tabulares: argumentos de la aprobación y uso del turno."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Título de la cabecera, títulos de pasos y nombre de la consulta al banco."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Texto base de la app."
+      },
+      "body-answer": {
+        "displayName": "Body de respuesta",
+        "purpose": "Respuesta del agente (máx. 66ch) y párrafo de entrada del estado vacío."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Botones secundarios, estado de conexión, grupos de ejemplos, notas, enlaces de acción."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Píldoras de estado de consultas e identificador de sesión."
+      },
+      "code": {
+        "displayName": "Code",
+        "purpose": "Solo la llamada a la tool y el JSON de respuesta del banco."
+      }
+    },
+    "shadows": [
+      {
+        "name": "panel",
+        "value": "0 1px 2px rgb(26 29 33 / 0.06), 0 6px 18px -8px rgb(26 29 33 / 0.14)",
+        "purpose": "Respuesta del agente, compositor y hover de ejemplos."
+      },
+      {
+        "name": "floating",
+        "value": "0 18px 40px -16px rgb(26 29 33 / 0.35)",
+        "purpose": "Solo la ventana de ejemplos sobre el compositor."
+      },
+      {
+        "name": "focus-ring",
+        "value": "0 0 0 3px rgb(42 210 201 / 0.25)",
+        "purpose": "Compositor en foco (sumado a panel); con alfa 0.18, respuesta seleccionada."
+      },
+      {
+        "name": "waiting-halo",
+        "value": "0 0 0 5px rgb(233 60 172 / 0.18)",
+        "purpose": "Nodo del riel que espera aprobación."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out-expo",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Riel, nodos, disclosure y animaciones de espera."
+      },
+      {
+        "name": "rail-fill",
+        "value": "transform 520ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "El tramo del degradado crece de arriba hacia abajo al completarse un paso."
+      },
+      {
+        "name": "node-state",
+        "value": "300ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Cambio de color y halo de los nodos del riel."
+      },
+      {
+        "name": "disclosure",
+        "value": "transform 200ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Flecha de Ver respuesta del banco."
+      },
+      {
+        "name": "hover-border",
+        "value": "140ms ease a 160ms ease",
+        "purpose": "Borde y sombra de ejemplos y respuesta seleccionada."
+      },
+      {
+        "name": "thinking",
+        "value": "rotate 360deg, 1.4s cubic-bezier(0.16, 1, 0.3, 1) infinite",
+        "purpose": "Rombo con el degradado mientras el agente piensa."
+      },
+      {
+        "name": "running-pulse",
+        "value": "box-shadow 0 a 8px turquesa, 1.3s cubic-bezier(0.16, 1, 0.3, 1) infinite",
+        "purpose": "Nodo del paso en curso."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "animation: none; transition: none",
+        "purpose": "prefers-reduced-motion apaga todo el movimiento."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "stacked",
+        "value": "900px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Botón primario",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Enviar y Aprobar solicitud: tinta con texto blanco.",
+      "html": "<button class=\"ds-btn-primary\">Enviar</button>",
+      "css": ".ds-btn-primary{height:42px;padding:0 20px;border:0;border-radius:var(--radius-control,8px);background:var(--ink,#1a1d21);color:#fff;font:600 0.9375rem/1 \"Inter Tight\",system-ui,sans-serif;cursor:pointer}.ds-btn-primary:hover{background:var(--ink-2,#3f444b)}.ds-btn-primary:focus-visible{outline:2px solid var(--teal-deep,#0b7c76);outline-offset:2px}.ds-btn-primary:disabled{opacity:.4;cursor:not-allowed}"
+    },
+    {
+      "name": "Botón secundario",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Rechazar y acciones de segundo nivel: blanco con borde.",
+      "html": "<button class=\"ds-btn-secondary\">Rechazar</button>",
+      "css": ".ds-btn-secondary{height:38px;padding:0 18px;border:1px solid var(--ink,#1a1d21);border-radius:var(--radius-control,8px);background:var(--panel,#fff);color:var(--ink,#1a1d21);font:600 0.8125rem/1 \"Inter Tight\",system-ui,sans-serif;cursor:pointer}.ds-btn-secondary:hover{background:var(--ground,#faf7f3)}.ds-btn-secondary:focus-visible{outline:2px solid var(--teal-deep,#0b7c76);outline-offset:2px}"
+    },
+    {
+      "name": "Banda de cabecera",
+      "kind": "nav",
+      "refersTo": "header-band",
+      "description": "Banda de tinta con logo, título, estado de conexión y Nueva conversación, cerrada por el filo del degradado.",
+      "html": "<header class=\"ds-header\"><div class=\"ds-brand\"><span class=\"ds-logo\" aria-hidden=\"true\"></span><span class=\"ds-wordmark\">Credicorp</span><span class=\"ds-div\"></span><div><div class=\"ds-title\">Asistente de tarjetas</div><div class=\"ds-sub\">IA Accelerator, equipo 02</div></div></div><div class=\"ds-actions\"><span class=\"ds-status\"><span class=\"ds-dot\"></span>Agente en línea</span><button class=\"ds-btn-onink\">Nueva conversación</button></div></header>",
+      "css": ".ds-header{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:64px;padding:10px 28px;background:var(--ink,#1a1d21);color:#fff;font-family:\"Inter Tight\",system-ui,sans-serif;border-bottom:3px solid transparent;border-image:linear-gradient(90deg,#2ad2c9,#aa6db5 50%,#e93cac) 1}.ds-brand,.ds-actions{display:flex;align-items:center;gap:10px}.ds-brand{gap:14px}.ds-logo{width:18px;height:18px;border:3px solid #2ad2c9;border-radius:4px;transform:rotate(45deg)}.ds-wordmark{font-size:1.125rem;font-weight:600;letter-spacing:-.01em}.ds-div{width:1px;height:28px;background:rgb(255 255 255/.22)}.ds-title{font-size:.9375rem;font-weight:600;line-height:1.25}.ds-sub{font-size:.8125rem;color:rgb(255 255 255/.68)}.ds-status{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border:1px solid rgb(255 255 255/.2);border-radius:999px;font-size:.8125rem;font-weight:500}.ds-dot{width:8px;height:8px;border-radius:50%;background:#2ad2c9;box-shadow:0 0 0 3px rgb(42 210 201/.25)}.ds-btn-onink{padding:7px 14px;border:0;border-radius:8px;background:#fff;color:#1a1d21;font:600 .8125rem/1.2 \"Inter Tight\",system-ui,sans-serif;cursor:pointer}.ds-btn-onink:hover{background:#e2f7f5}.ds-btn-onink:focus-visible{outline:2px solid #0b7c76;outline-offset:2px}"
+    },
+    {
+      "name": "Compositor",
+      "kind": "input",
+      "refersTo": "composer",
+      "description": "Campo de consulta fijo abajo, con Enviar dentro; foco con borde turquesa profundo y halo.",
+      "html": "<div class=\"ds-composer\"><textarea class=\"ds-input\" rows=\"1\" placeholder=\"Escribe tu consulta...\"></textarea><button class=\"ds-send\">Enviar</button></div>",
+      "css": ".ds-composer{display:flex;align-items:flex-end;gap:8px;padding:6px;border:1px solid var(--line-strong,#cfc8be);border-radius:var(--radius-panel,14px);background:#fff;box-shadow:0 1px 2px rgb(26 29 33/.06),0 6px 18px -8px rgb(26 29 33/.14)}.ds-composer:focus-within{border-color:#0b7c76;box-shadow:0 0 0 3px rgb(42 210 201/.25),0 1px 2px rgb(26 29 33/.06),0 6px 18px -8px rgb(26 29 33/.14)}.ds-input{flex:1;min-height:42px;padding:10px;border:0;background:transparent;resize:none;font:400 .9375rem/1.45 \"Inter Tight\",system-ui,sans-serif;color:#1a1d21;outline:none}.ds-input::placeholder{color:#5c636d}.ds-send{height:42px;padding:0 20px;border:0;border-radius:8px;background:#1a1d21;color:#fff;font:600 .9375rem/1 \"Inter Tight\",system-ui,sans-serif;cursor:pointer}.ds-send:hover{background:#3f444b}"
+    },
+    {
+      "name": "Píldoras de estado",
+      "kind": "chip",
+      "refersTo": "chip-status",
+      "description": "Estado de cada consulta al banco: respondió, espera tu aprobación, error.",
+      "html": "<span class=\"ds-chip\">Respondió</span> <span class=\"ds-chip ds-chip-wait\">Espera tu aprobación</span> <span class=\"ds-chip ds-chip-block\">Bloqueada</span>",
+      "css": ".ds-chip{display:inline-block;padding:1px 8px;border-radius:999px;background:#e2f7f5;color:#0b7c76;font:600 .75rem/1.5 \"Inter Tight\",system-ui,sans-serif}.ds-chip-wait{background:#b8217f;color:#fff}.ds-chip-block{background:#c2362f;color:#fff}"
+    },
+    {
+      "name": "Ejemplo por capacidad",
+      "kind": "card",
+      "refersTo": "example-prompt",
+      "description": "Grupo de ejemplos con marcador rombo del color de su capacidad; el borde toma ese color en hover.",
+      "html": "<div class=\"ds-group\"><div class=\"ds-gh\"><span class=\"ds-mark\"></span>Pide aprobación humana</div><button class=\"ds-example\">Quiero aumentar la línea de crédito de mi tarjeta CRD-2001 a S/ 4000</button></div>",
+      "css": ".ds-group{--tone:#e93cac;display:flex;flex-direction:column;gap:8px;max-width:300px;font-family:\"Inter Tight\",system-ui,sans-serif}.ds-gh{display:flex;align-items:center;gap:8px;font-size:.8125rem;font-weight:600;color:#3f444b}.ds-mark{width:8px;height:8px;border-radius:2px;background:var(--tone);transform:rotate(45deg)}.ds-example{padding:11px 14px;border:1px solid #e6e1da;border-radius:8px;background:#fff;text-align:left;font:400 .8125rem/1.45 \"Inter Tight\",system-ui,sans-serif;color:#1a1d21;cursor:pointer;transition:border-color 140ms ease,box-shadow 140ms ease}.ds-example:hover{border-color:var(--tone);box-shadow:0 1px 2px rgb(26 29 33/.06),0 6px 18px -8px rgb(26 29 33/.14)}.ds-example:focus-visible{outline:2px solid #0b7c76;outline-offset:2px}"
+    },
+    {
+      "name": "Turno: burbuja y respuesta con aprobación",
+      "kind": "card",
+      "refersTo": "card-agent",
+      "description": "Burbuja del usuario en tinta con muesca abajo a la derecha; respuesta blanca con muesca arriba a la izquierda y sección de aprobación con filo magenta.",
+      "html": "<div class=\"ds-turn\"><p class=\"ds-user\">Quiero aumentar la línea de crédito de mi tarjeta CRD-2001 a S/ 4000.</p><div class=\"ds-agent\"><p class=\"ds-answer\">Solicitud registrada: quedó pendiente de aprobación por un asesor.</p><div class=\"ds-approval\"><div class=\"ds-at\">Esta solicitud necesita tu aprobación</div><dl class=\"ds-args\"><div><dt>Tarjeta</dt><dd>CRD-2001</dd></div><div><dt>Nueva línea solicitada</dt><dd>S/ 4,000.00</dd></div></dl></div></div></div>",
+      "css": ".ds-turn{display:flex;flex-direction:column;gap:12px;max-width:560px;font-family:\"Inter Tight\",system-ui,sans-serif;font-feature-settings:\"tnum\" 1;color:#1a1d21}.ds-user{align-self:flex-end;margin:0;max-width:78%;padding:11px 16px;border-radius:16px 16px 4px 16px;background:#1a1d21;color:#fff;font-size:.9375rem;line-height:1.5}.ds-agent{display:flex;flex-direction:column;gap:14px;padding:16px 18px;border:1px solid #2ad2c9;border-radius:4px 16px 16px 16px;background:#fff;box-shadow:0 0 0 3px rgb(42 210 201/.18),0 1px 2px rgb(26 29 33/.06),0 6px 18px -8px rgb(26 29 33/.14);overflow:hidden}.ds-answer{margin:0;font-size:1rem;line-height:1.6}.ds-approval{margin:0 -18px -16px;padding:16px 18px;border-top:2px solid #e93cac;background:linear-gradient(#fdeef7,rgb(253 238 247/0) 70%)}.ds-at{font-weight:700;color:#b8217f}.ds-args{display:flex;gap:28px;margin:12px 0 0}.ds-args dt{font-size:.8125rem;color:#3f444b}.ds-args dd{margin:0;font-size:1.125rem;font-weight:700;letter-spacing:-.01em}"
+    },
+    {
+      "name": "Riel del recorrido",
+      "kind": "custom",
+      "refersTo": "inspector-panel",
+      "description": "Pasos del turno como rombos unidos por un riel pintado con el degradado del logo; hecho, en espera, bloqueado.",
+      "html": "<ol class=\"ds-rail\"><li class=\"ds-step\" data-s=\"done\" style=\"--from:#2ad2c9;--to:#6aa0bf\"><span class=\"ds-node\"></span><div><div class=\"ds-st\">Revisión del mensaje</div><div class=\"ds-sx\">El guardrail dejó pasar el mensaje.</div></div></li><li class=\"ds-step\" data-s=\"done\" style=\"--from:#6aa0bf;--to:#aa6db5\"><span class=\"ds-node\"></span><div><div class=\"ds-st\">Intención detectada</div><div class=\"ds-sx\">Acción que cambia algo en el banco.</div></div></li><li class=\"ds-step\" data-s=\"waiting\" style=\"--from:#aa6db5;--to:#e93cac\"><span class=\"ds-node\"></span><div><div class=\"ds-st\">Consultas al banco</div><div class=\"ds-sx\">Espera tu aprobación.</div></div></li><li class=\"ds-step\" data-s=\"blocked\" style=\"--from:#e93cac;--to:#e93cac\"><span class=\"ds-node\"></span><div><div class=\"ds-st\">Revisión de la respuesta</div><div class=\"ds-sx\">Bloqueada por el guardrail.</div></div></li></ol>",
+      "css": ".ds-rail{list-style:none;margin:0;padding:0;font-family:\"Inter Tight\",system-ui,sans-serif;color:#1a1d21}.ds-step{position:relative;display:grid;grid-template-columns:24px 1fr;gap:14px;padding-bottom:24px}.ds-step:last-child{padding-bottom:0}.ds-step:not(:last-child)::after{content:\"\";position:absolute;left:11px;top:26px;bottom:2px;width:2px;border-radius:1px;background:linear-gradient(var(--from),var(--to))}.ds-node{position:relative;width:24px;height:24px}.ds-node::before{content:\"\";position:absolute;inset:4px;border-radius:4px;border:2px solid #cfc8be;background:#fff;transform:rotate(45deg);transition:background-color 300ms cubic-bezier(0.16, 1, 0.3, 1),border-color 300ms cubic-bezier(0.16, 1, 0.3, 1)}.ds-step[data-s=done] .ds-node::before{border-color:#0b7c76;background:#0b7c76}.ds-step[data-s=waiting] .ds-node::before{border-color:#e93cac;background:#e93cac;box-shadow:0 0 0 5px rgb(233 60 172/.18)}.ds-step[data-s=blocked] .ds-node::before{border-color:#c2362f;background:#c2362f}.ds-st{font-size:.9375rem;font-weight:600;line-height:1.3}.ds-step[data-s=waiting] .ds-st{color:#b8217f}.ds-step[data-s=blocked] .ds-st{color:#c2362f}.ds-sx{margin-top:3px;font-size:.8125rem;color:#5c636d}"
+    },
+    {
+      "name": "Nota de bloqueo",
+      "kind": "custom",
+      "refersTo": "note-blocked",
+      "description": "Aviso del guardrail dentro de la respuesta, con escudo en SVG.",
+      "html": "<div class=\"ds-blocked\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"M8 1.5 2.75 3.5v4c0 3.2 2.2 5.6 5.25 7 3.05-1.4 5.25-3.8 5.25-7v-4L8 1.5Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linejoin=\"round\"/><path d=\"M6 6l4 4M10 6l-4 4\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\"/></svg>El guardrail bloqueó este mensaje.</div>",
+      "css": ".ds-blocked{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:8px;background:#fbeceb;color:#c2362f;font:600 .8125rem/1.45 \"Inter Tight\",system-ui,sans-serif}.ds-blocked svg{flex:none}"
+    }
+  ],
+  "narrative": {
+    "northStar": "El canal del banco, con el camino a la vista",
+    "overview": "La consola se lee como un canal de atención de Credicorp, no como un chat con una consola de depuración al costado. Una banda de tinta con el logo cierra arriba; debajo, la conversación vive sobre un fondo cálido de papel y, a la derecha, un panel blanco muestra el recorrido del turno como un riel de rombos. El riel se pinta con el degradado del logo (turquesa, violeta, magenta) a medida que los pasos se completan, y es el único lugar donde ese degradado se mueve.\n\nLa densidad es de producto bancario: tipografía Inter Tight compacta, cifras tabulares en todo el cuerpo, superficies planas con una sola sombra suave y radios moderados. El color tiene funciones y no adorna: turquesa para lo que salió bien, magenta para lo que espera tu acción, rojo para lo que se bloqueó. La seguridad (aprobación humana y guardrail) se muestra en el mismo nivel visual que la respuesta, nunca como letra chica.\n\nLa composición rechaza el arreglo por defecto de un chat gris con una barra lateral de JSON: el JSON existe, pero queda plegado dentro de cada consulta al banco y se abre a pedido.",
+    "keyCharacteristics": [
+      "Banda de cabecera en tinta de 64px con el logo, cerrada por un filo de 3px con el degradado del logo.",
+      "Fondo cálido de papel para la conversación; blanco para tarjetas, compositor y panel del recorrido.",
+      "Rombos (cuadrado redondeado girado 45°) como nodos y marcadores, en eco del logo.",
+      "Semántica de color estricta: turquesa = hecho, magenta = espera tu acción, rojo = bloqueado.",
+      "Cifras tabulares en todo el cuerpo; la monoespaciada solo para llamadas a tools y JSON."
+    ],
+    "rules": [
+      {
+        "name": "La regla del degradado como camino",
+        "body": "El degradado del logo (turquesa, violeta al 50%, magenta) se dibuja solo como línea: el filo de 3px de la cabecera, los tramos del riel entre pasos completados y el rombo que gira mientras el agente piensa. Nunca rellena superficies grandes.",
+        "section": "colors"
+      },
+      {
+        "name": "La regla del magenta que espera",
+        "body": "El magenta marca exclusivamente lo que espera la acción de la persona: la aprobación pendiente, el paso en espera, la consulta pendiente y el cursor de escritura. Si nada espera, no hay magenta en pantalla salvo en el degradado.",
+        "section": "colors"
+      },
+      {
+        "name": "La regla de relleno y texto",
+        "body": "Cada color de marca tiene una variante para rellenar y otra para leer: turquesa y magenta rellenan y trazan; turquesa profundo y magenta profundo llevan el texto.",
+        "section": "colors"
+      },
+      {
+        "name": "La regla del rojo reservado",
+        "body": "El rojo aparece solo cuando algo fue bloqueado, falló o se rechazó. No sirve para destacar ni para advertir de forma genérica.",
+        "section": "colors"
+      },
+      {
+        "name": "La regla de las cifras tabulares",
+        "body": "`tnum` está activo en todo el body; soles, límites, tokens y números de tarjeta se alinean en columna sin excepción.",
+        "section": "typography"
+      },
+      {
+        "name": "La regla de la mono para máquinas",
+        "body": "IBM Plex Mono solo aparece donde se muestra lo que la máquina recibe o devuelve (llamada a la tool, JSON). Todo lo que lee el cliente va en Inter Tight.",
+        "section": "typography"
+      },
+      {
+        "name": "La regla del caso de oración",
+        "body": "No hay texto en mayúsculas ni con tracking abierto: títulos, etiquetas y píldoras van en caso de oración.",
+        "section": "typography"
+      },
+      {
+        "name": "La regla de la sombra única",
+        "body": "Las superficies en reposo usan la sombra de panel o ninguna. La sombra flotante es solo para lo que se superpone al contenido.",
+        "section": "elevation"
+      },
+      {
+        "name": "La regla del rombo",
+        "body": "Los nodos del riel, los marcadores de capacidad de los ejemplos y el indicador \"pensando\" son cuadrados redondeados (radio 2 a 4px) girados 45°, en eco del logo. El único círculo es el punto de estado de conexión.",
+        "section": "shapes"
+      },
+      {
+        "name": "La regla de la muesca",
+        "body": "La esquina de 4px de cada burbuja apunta hacia su emisor; no se usan burbujas con las cuatro esquinas iguales.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "**Do** usar turquesa y magenta como relleno o trazo, y sus variantes profundas (turquesa profundo, magenta profundo) para todo texto de esos colores.",
+      "**Do** reservar el magenta para lo que espera la acción de la persona y el rojo para lo bloqueado, fallido o rechazado.",
+      "**Do** dibujar nodos y marcadores como rombos (cuadrado redondeado girado 45°), en eco del logo.",
+      "**Do** mantener las cifras tabulares activas y mostrar montos en soles con la escala Figure (1.125rem, 600).",
+      "**Do** usar 8px de radio en controles, 14px en paneles, 16px con muesca de 4px en burbujas y píldoras solo para estados.",
+      "**Do** expresar profundidad con tono (papel, blanco, tinta) y la única sombra de panel; anillos de color de 3px solo para selección, foco o espera.",
+      "**Do** respetar prefers-reduced-motion: todas las animaciones y transiciones se apagan."
+    ],
+    "donts": [
+      "**Don't** usar el turquesa #2AD2C9 como color de texto sobre papel o blanco.",
+      "**Don't** rellenar superficies grandes con el degradado del logo; vive como línea (filo de cabecera, riel, indicador \"pensando\").",
+      "**Don't** anidar una tarjeta dentro de la respuesta: las secciones internas se separan con un filo de color y un lavado.",
+      "**Don't** usar IBM Plex Mono para texto que lee el cliente.",
+      "**Don't** escribir etiquetas en mayúsculas con tracking abierto ni poner rótulos sobre los títulos.",
+      "**Don't** mostrar el JSON abierto por defecto; queda plegado dentro de su consulta."
+    ]
+  }
+}
