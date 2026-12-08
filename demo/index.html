@@ -1,0 +1,1528 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tarjetas de Crédito | BCP Demo + Agente IA</title>
+  <style>
+    :root {
+      --bcp-navy: #002a8d;
+      --bcp-navy-dark: #001c64;
+      --bcp-blue-soft: #d7e7ff;
+      --bcp-blue-tint: #eef5ff;
+      --bcp-orange: #ff7800;
+      --bcp-orange-hover: #e56a00;
+      --bcp-green: #69be28;
+      --bcp-green-hover: #58a61e;
+      --text-main: #1b2436;
+      --text-muted: #5a657d;
+      --border-soft: #dce5f5;
+      --surface: #ffffff;
+      --danger: #d92d20;
+      --danger-soft: #fef3f2;
+      --warn: #b54708;
+      --warn-soft: #fffaeb;
+      --shadow-card: 0 14px 40px rgba(0, 42, 141, 0.14);
+      --shadow-pop: 0 20px 55px rgba(10, 26, 70, 0.24);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+      color: var(--text-main);
+      background: #f8faff;
+      line-height: 1.45;
+    }
+
+    /* Top promo bar */
+    .promo-bar {
+      background: linear-gradient(90deg, #002a8d 0%, #5c18d9 52%, #e20074 100%);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 44px 8px 16px;
+      text-align: center;
+      position: relative;
+    }
+    .promo-close {
+      position: absolute;
+      right: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: transparent;
+      border: 0;
+      color: #fff;
+      font-size: 18px;
+      cursor: pointer;
+      opacity: 0.85;
+    }
+
+    /* Header & nav */
+    .header-wrap {
+      background: #fff;
+      border-bottom: 1px solid #ebeff7;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+    .utility-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--text-muted);
+      padding: 8px 0 4px;
+    }
+    .utility-links { display: flex; gap: 18px; }
+    .utility-links span { cursor: pointer; padding-bottom: 4px; }
+    .utility-links span.active {
+      color: var(--bcp-navy);
+      font-weight: 700;
+      border-bottom: 2px solid var(--bcp-orange);
+    }
+    .main-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 10px 0 14px;
+    }
+    .nav-left { display: flex; align-items: center; gap: 28px; }
+    .logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-weight: 900;
+      font-size: 24px;
+      letter-spacing: -0.5px;
+      color: var(--bcp-navy);
+      text-decoration: none;
+    }
+    .logo .chev { color: var(--bcp-orange); font-weight: 900; }
+    .menu-links {
+      display: flex;
+      gap: 20px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #2f3b52;
+    }
+    .menu-links a { color: inherit; text-decoration: none; }
+    .menu-links a:hover { color: var(--bcp-navy); }
+    .nav-actions { display: flex; align-items: center; gap: 10px; }
+
+    .pill-btn {
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid #d0daf0;
+      background: #fff;
+      color: var(--bcp-navy);
+      transition: all 0.16s ease;
+    }
+    .pill-btn:hover { background: var(--bcp-blue-tint); }
+    .pill-btn.search-btn { border-color: #b72b6f; color: #5b1846; }
+    .pill-btn.cta-orange {
+      background: var(--bcp-orange);
+      border-color: var(--bcp-orange);
+      color: #fff;
+    }
+    .pill-btn.cta-orange:hover { background: var(--bcp-orange-hover); }
+    .pill-btn.logged {
+      background: #eaf7ee;
+      border-color: #9dd8b0;
+      color: #135e2b;
+    }
+
+    /* Hero */
+    .hero {
+      background: linear-gradient(120deg, #ddeaff 0%, #d4e5ff 62%, #cbe0ff 100%);
+      overflow: hidden;
+      padding: 46px 0 54px;
+    }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      align-items: center;
+      gap: 32px;
+    }
+    .eyebrow {
+      font-size: 11px;
+      letter-spacing: 1.2px;
+      font-weight: 800;
+      color: #46608f;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+    .hero h1 {
+      margin: 0 0 14px;
+      font-size: 46px;
+      line-height: 1.08;
+      color: var(--bcp-navy);
+      font-weight: 800;
+    }
+    .hero p {
+      margin: 0 0 24px;
+      font-size: 17px;
+      color: #445372;
+      max-width: 490px;
+    }
+    .hero-ctas { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .btn-primary {
+      background: var(--bcp-orange);
+      color: #fff;
+      border: 0;
+      border-radius: 999px;
+      padding: 13px 24px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 8px 20px rgba(255, 120, 0, 0.28);
+    }
+    .btn-primary:hover { background: var(--bcp-orange-hover); }
+    .btn-secondary {
+      background: #fff;
+      color: var(--bcp-navy);
+      border: 1.5px solid #b8cbee;
+      border-radius: 999px;
+      padding: 12px 20px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-secondary:hover { background: var(--bcp-blue-tint); }
+
+    /* Hero card artwork */
+    .hero-art {
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 290px;
+    }
+    .art-blob {
+      width: 280px;
+      height: 280px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #ff9d3b 0%, #ff7800 58%, #002a8d 100%);
+      opacity: 0.92;
+      position: relative;
+      box-shadow: 0 24px 50px rgba(0, 42, 141, 0.22);
+    }
+    .credit-card-mock {
+      position: absolute;
+      width: 310px;
+      height: 192px;
+      border-radius: 18px;
+      padding: 20px 22px;
+      background: linear-gradient(135deg, #f9b233 0%, #ff8c00 45%, #c95600 100%);
+      color: #fff;
+      box-shadow: 0 22px 44px rgba(0, 28, 100, 0.28);
+      transform: rotate(-5deg);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .cc-top { display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 18px; }
+    .cc-chip { width: 42px; height: 30px; border-radius: 6px; background: linear-gradient(135deg, #ffe7a3, #d1a33a); }
+    .cc-num { font-size: 19px; letter-spacing: 2.2px; font-weight: 700; text-shadow: 0 1px 2px rgba(0,0,0,0.2); }
+    .cc-bottom { display: flex; justify-content: space-between; font-size: 12px; opacity: 0.95; }
+    .hero-status-pill {
+      position: absolute;
+      bottom: 12px;
+      left: 14px;
+      background: rgba(255, 255, 255, 0.95);
+      border: 1px solid #d4e2fa;
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--bcp-navy);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 10px 25px rgba(0, 42, 141, 0.14);
+    }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: #9ca3af; display: inline-block; }
+    .dot.online { background: #16a34a; box-shadow: 0 0 0 4px rgba(22, 163, 74, 0.18); }
+    .dot.offline { background: #dc2626; }
+
+    /* Benefits section */
+    .section { padding: 52px 0; background: #fff; }
+    .section-title {
+      text-align: center;
+      font-size: 30px;
+      font-weight: 800;
+      color: var(--bcp-navy);
+      margin: 0 0 10px;
+    }
+    .section-sub {
+      text-align: center;
+      color: var(--text-muted);
+      margin: 0 0 36px;
+      font-size: 15px;
+    }
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+    }
+    .benefit-card {
+      background: #fff;
+      border: 1px solid var(--border-soft);
+      border-radius: 18px;
+      padding: 26px 24px;
+      text-align: center;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .benefit-card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-card);
+    }
+    .benefit-icon {
+      width: 68px;
+      height: 68px;
+      margin: 0 auto 16px;
+      border-radius: 50%;
+      background: var(--bcp-blue-tint);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .benefit-card h3 { margin: 0 0 8px; color: var(--bcp-navy); font-size: 18px; }
+    .benefit-card p { margin: 0 0 16px; color: var(--text-muted); font-size: 14px; }
+    .link-btn {
+      background: transparent;
+      border: 0;
+      color: var(--bcp-orange);
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    /* Comparison strip */
+    .catalog-section { padding: 44px 0 84px; background: #f4f8ff; }
+    .product-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    .product-card {
+      background: #fff;
+      border-radius: 16px;
+      padding: 22px;
+      border: 1px solid var(--border-soft);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .product-card h4 { margin: 0; color: var(--bcp-navy); font-size: 18px; }
+    .product-meta { font-size: 13px; color: var(--text-muted); }
+    .product-meta strong { color: var(--text-main); }
+
+    /* Bottom-right Floating Robot Launcher */
+    .robot-fab {
+      position: fixed;
+      right: 24px;
+      bottom: 22px;
+      width: 62px;
+      height: 62px;
+      border-radius: 50%;
+      border: 0;
+      background: var(--bcp-orange);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 12px 30px rgba(255, 120, 0, 0.4);
+      z-index: 80;
+      transition: transform 0.16s ease, background 0.16s ease;
+    }
+    .robot-fab:hover { background: var(--bcp-orange-hover); transform: scale(1.04); }
+    .robot-tooltip {
+      position: fixed;
+      right: 96px;
+      bottom: 34px;
+      background: #fff;
+      color: var(--bcp-navy);
+      border: 1px solid var(--border-soft);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 10px 24px rgba(0, 42, 141, 0.14);
+      z-index: 79;
+      cursor: pointer;
+    }
+
+    /* Widget popover */
+    .widget-panel {
+      position: fixed;
+      right: 24px;
+      bottom: 96px;
+      width: 390px;
+      max-width: calc(100vw - 32px);
+      background: #fff;
+      border-radius: 18px;
+      box-shadow: var(--shadow-pop);
+      border: 1px solid #e4ebf7;
+      overflow: hidden;
+      z-index: 80;
+      display: none;
+      flex-direction: column;
+    }
+    .widget-panel.open { display: flex; }
+
+    /* View: Menu (matching screenshot card) */
+    .menu-view { padding: 22px 20px 18px; }
+    .menu-view h3 {
+      margin: 0 0 14px;
+      font-size: 18px;
+      color: var(--bcp-navy);
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .menu-primary {
+      width: 100%;
+      background: var(--bcp-green);
+      color: #fff;
+      border: 0;
+      border-radius: 999px;
+      padding: 12px 16px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .menu-primary:hover { background: var(--bcp-green-hover); }
+    .menu-section-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .menu-option {
+      width: 100%;
+      background: #fff;
+      border: 1px solid #edf1f9;
+      border-radius: 12px;
+      padding: 11px 12px;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+    .menu-option:hover { background: var(--bcp-blue-tint); border-color: #c7d9fa; }
+    .menu-opt-left { display: flex; align-items: center; gap: 11px; }
+    .menu-opt-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--bcp-blue-tint);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 17px;
+      flex-shrink: 0;
+    }
+    .menu-opt-title { font-size: 13.5px; font-weight: 700; color: var(--bcp-navy); }
+    .menu-opt-sub { font-size: 11.5px; color: var(--text-muted); }
+    .menu-foot {
+      margin-top: 8px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* View: Login */
+    .login-view { padding: 20px; display: none; }
+    .login-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .back-link {
+      background: transparent;
+      border: 0;
+      color: var(--bcp-navy);
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      padding: 0;
+    }
+    .login-badge {
+      background: var(--bcp-blue-tint);
+      color: var(--bcp-navy);
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 12px;
+      margin-bottom: 14px;
+    }
+    .field-label { display: block; font-size: 12px; font-weight: 700; color: #364154; margin-bottom: 5px; }
+    .field-input {
+      width: 100%;
+      border: 1.5px solid #cfd9ec;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 14px;
+      margin-bottom: 12px;
+      outline: none;
+    }
+    .field-input:focus { border-color: var(--bcp-navy); }
+    .demo-fill-btn {
+      width: 100%;
+      background: #f3f7ff;
+      border: 1px dashed #8cb0ef;
+      color: var(--bcp-navy);
+      border-radius: 10px;
+      padding: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-bottom: 12px;
+    }
+    .login-error {
+      color: var(--danger);
+      background: var(--danger-soft);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12px;
+      margin-bottom: 10px;
+      display: none;
+    }
+    .submit-login {
+      width: 100%;
+      background: var(--bcp-orange);
+      color: #fff;
+      border: 0;
+      border-radius: 999px;
+      padding: 12px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .submit-login:hover { background: var(--bcp-orange-hover); }
+
+    /* View: Chat */
+    .chat-view { display: none; flex-direction: column; height: 520px; max-height: 75vh; }
+    .chat-header {
+      background: var(--bcp-navy);
+      color: #fff;
+      padding: 13px 15px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .chat-header-info { font-size: 13px; }
+    .chat-header-info strong { display: block; font-size: 14px; }
+    .chat-header-info span { font-size: 11.5px; opacity: 0.85; }
+    .chat-head-btns { display: flex; gap: 6px; }
+    .mini-head-btn {
+      background: rgba(255, 255, 255, 0.16);
+      color: #fff;
+      border: 0;
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .mini-head-btn:hover { background: rgba(255, 255, 255, 0.28); }
+
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      background: #f5f8ff;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .msg {
+      max-width: 88%;
+      border-radius: 14px;
+      padding: 10px 12px;
+      font-size: 13.5px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .msg.user {
+      align-self: flex-end;
+      background: var(--bcp-navy);
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+    .msg.agent {
+      align-self: flex-start;
+      background: #fff;
+      border: 1px solid #dfe8f8;
+      color: var(--text-main);
+      border-bottom-left-radius: 4px;
+    }
+    .tool-pills { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 6px; }
+    .tool-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #eef4ff;
+      color: var(--bcp-navy);
+    }
+    .tool-pill.pending { background: var(--warn-soft); color: var(--warn); }
+    .tool-pill.error { background: var(--danger-soft); color: var(--danger); }
+    .blocked-banner {
+      background: var(--danger-soft);
+      border: 1px solid #f7c0ba;
+      color: #991b1b;
+      border-radius: 8px;
+      padding: 6px 9px;
+      font-size: 11.5px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .citations-wrap { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 5px; }
+    .citation-chip {
+      font-size: 11px;
+      background: #f0f5ff;
+      border: 1px solid #d2e0fb;
+      color: var(--bcp-navy);
+      border-radius: 6px;
+      padding: 2px 7px;
+    }
+    .pending-card {
+      margin-top: 8px;
+      background: var(--warn-soft);
+      border: 1px solid #f5cf86;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 12px;
+      color: #7a2e0e;
+    }
+    .pending-card button {
+      margin-top: 6px;
+      background: #d97706;
+      color: #fff;
+      border: 0;
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .msg-meta {
+      margin-top: 6px;
+      font-size: 10.5px;
+      color: var(--text-muted);
+    }
+    .thinking-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 2px 0;
+    }
+    .thinking-spinner {
+      width: 14px;
+      height: 14px;
+      border: 2px solid #d5e3fb;
+      border-top-color: var(--bcp-orange);
+      border-radius: 50%;
+      animation: spinRing 0.85s linear infinite;
+      flex-shrink: 0;
+    }
+    .typing-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+    .typing-dots span {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--bcp-navy);
+      opacity: 0.4;
+      animation: dotBounce 1.2s infinite ease-in-out;
+    }
+    .typing-dots span:nth-child(2) { animation-delay: 0.18s; }
+    .typing-dots span:nth-child(3) { animation-delay: 0.36s; }
+    .thinking-label {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    @keyframes spinRing {
+      to { transform: rotate(360deg); }
+    }
+    @keyframes dotBounce {
+      0%, 80%, 100% { transform: translateY(0); opacity: 0.35; }
+      40% { transform: translateY(-4px); opacity: 1; }
+    }
+
+    .quick-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 8px 12px 4px;
+      background: #fff;
+      border-top: 1px solid #eaf0fb;
+    }
+    .qchip {
+      white-space: nowrap;
+      background: var(--bcp-blue-tint);
+      color: var(--bcp-navy);
+      border: 1px solid #d0dff9;
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .qchip:hover { background: #dceaff; }
+
+    .chat-input-row {
+      display: flex;
+      gap: 8px;
+      padding: 10px 12px 12px;
+      background: #fff;
+    }
+    .chat-input-row input {
+      flex: 1;
+      border: 1.5px solid #cfd9ec;
+      border-radius: 999px;
+      padding: 9px 14px;
+      font-size: 13.5px;
+      outline: none;
+    }
+    .chat-input-row input:focus { border-color: var(--bcp-navy); }
+    .chat-input-row input.draft-highlight {
+      border-color: var(--bcp-orange);
+      box-shadow: 0 0 0 3px rgba(255, 120, 0, 0.16);
+      transition: box-shadow 0.25s ease, border-color 0.25s ease;
+    }
+    .send-btn {
+      background: var(--bcp-orange);
+      color: #fff;
+      border: 0;
+      border-radius: 999px;
+      padding: 0 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .send-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    @media (max-width: 920px) {
+      .hero-grid, .cards-grid, .product-grid { grid-template-columns: 1fr; }
+      .menu-links { display: none; }
+      .hero h1 { font-size: 34px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="promo-bar" id="promoBar">
+    <span>💳 ¡Hoy es el día! Pide tu Tarjeta de Crédito BCP y consulta tu línea en segundos con nuestro Agente IA</span>
+    <button class="promo-close" onclick="document.getElementById('promoBar').style.display='none'" aria-label="Cerrar">×</button>
+  </div>
+
+  <header class="header-wrap">
+    <div class="container">
+      <div class="utility-nav">
+        <div class="utility-links">
+          <span class="active">Personas</span>
+          <span>PyMES</span>
+          <span>Empresas</span>
+        </div>
+        <div>Español / Quechua</div>
+      </div>
+
+      <div class="main-nav">
+        <div class="nav-left">
+          <a href="#" class="logo"><span class="chev">&gt;</span>BCP<span class="chev">&gt;</span></a>
+          <nav class="menu-links">
+            <a href="#beneficios">Productos ▾</a>
+            <a href="#catalogo">Soluciones Digitales ▾</a>
+            <a href="#beneficios">Beneficios ▾</a>
+            <a href="#catalogo">Ayuda y Educación ▾</a>
+          </nav>
+        </div>
+        <div class="nav-actions">
+          <button class="pill-btn search-btn" onclick="openWidgetPreset('benefits')">🔍 Buscar</button>
+          <button class="pill-btn" id="navLoginBtn" onclick="openLoginDirect()">🔒 Banca por Internet</button>
+          <button class="pill-btn cta-orange" onclick="openWidgetMenu()">💳 Adquiere tu tarjeta</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="container hero-grid">
+      <div>
+        <div class="eyebrow">TARJETAS DE CRÉDITO · DEMO ASISTENTE IA</div>
+        <h1>Obtén tu Tarjeta de Crédito con Respaldo</h1>
+        <p>Acércate a tu agencia más cercana o conversa con nuestro Agente IA autenticado para revisar tu tarjeta, consultar condiciones reales y gestionar tu aumento de línea.</p>
+        <div class="hero-ctas">
+          <button class="btn-primary" onclick="openWidgetMenu()">🤖 Hablar con el Asistente de Tarjetas</button>
+          <button class="btn-secondary" onclick="document.getElementById('catalogo').scrollIntoView({behavior:'smooth'})">Ver tarjetas y TEA</button>
+        </div>
+      </div>
+
+      <div class="hero-art">
+        <div class="art-blob"></div>
+        <div class="credit-card-mock">
+          <div class="cc-top">
+            <span>&gt;BCP&gt;</span>
+            <span style="font-size:13px;opacity:0.9;">Tarjetas BCP</span>
+          </div>
+          <div class="cc-chip"></div>
+          <div class="cc-num">•••• •••• •••• ••••</div>
+          <div class="cc-bottom">
+            <span>BANCA DIGITAL</span>
+            <span>CON RESPALDO IA</span>
+          </div>
+        </div>
+        <div class="hero-status-pill" id="heroStatus">
+          <span class="dot" id="agentDot"></span>
+          <span id="agentStatusText">Conectando con Agente IA en Azure...</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="beneficios">
+    <div class="container">
+      <h2 class="section-title">Beneficios de tu Tarjeta de Crédito con respaldo</h2>
+      <p class="section-sub">Atención digital segura: validamos tu acceso con código de cliente y clave antes de activar el agente para proteger tus datos y controlar el consumo.</p>
+      <div class="cards-grid">
+        <div class="benefit-card">
+          <div class="benefit-icon">💵</div>
+          <h3>Línea de crédito flexible</h3>
+          <p>Consulta tu saldo utilizado, disponible y solicita incrementos de línea con validación de un asesor en tiempo real.</p>
+          <button class="link-btn" onclick="openWidgetPreset('cards')">Consultar mi línea →</button>
+        </div>
+        <div class="benefit-card">
+          <div class="benefit-icon">🛡️</div>
+          <h3>Protección con Guardrails IA</h3>
+          <p>Doble barrera de seguridad con <code>decision-1</code> en entrada y salida para bloquear suplantaciones y fugas de datos.</p>
+          <button class="link-btn" onclick="openWidgetPreset('security')">¿Cómo protegen mis datos? →</button>
+        </div>
+        <div class="benefit-card">
+          <div class="benefit-icon">🏦</div>
+          <h3>Información oficial verificada</h3>
+          <p>Respuestas sobre TEA, TCEA, membresías y millas respaldadas con citas exactas de nuestras fichas vigentes.</p>
+          <button class="link-btn" onclick="openWidgetPreset('benefits')">Consultar condiciones →</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="catalog-section" id="catalogo">
+    <div class="container">
+      <h2 class="section-title">Compara nuestras Tarjetas</h2>
+      <p class="section-sub">Haz clic en cualquiera para preguntarle al agente sobre sus requisitos y beneficios.</p>
+      <div class="product-grid">
+        <div class="product-card">
+          <div>
+            <h4>Visa Clásica</h4>
+            <div class="product-meta">Ideal para empezar tu historial. Acumula <strong>1 punto por cada S/ 5</strong> en compras.</div>
+          </div>
+          <button class="btn-secondary" onclick="openWidgetPreset('clasica')">Preguntar al Agente →</button>
+        </div>
+        <div class="product-card">
+          <div>
+            <h4>Tarjeta Oro</h4>
+            <div class="product-meta">Beneficios exclusivos y exoneración de membresía cumpliendo consumo mensual.</div>
+          </div>
+          <button class="btn-secondary" onclick="openWidgetPreset('oro')">Preguntar al Agente →</button>
+        </div>
+        <div class="product-card">
+          <div>
+            <h4>Tarjeta Platinum</h4>
+            <div class="product-meta">Experiencias de viaje y membresía anual <strong>S/ 480</strong> (exonerable con consumo).</div>
+          </div>
+          <button class="btn-secondary" onclick="openWidgetPreset('platinum')">Preguntar al Agente →</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Floating Robot Tooltip & Launcher -->
+  <div class="robot-tooltip" id="robotTooltip" onclick="openWidgetMenu()">¿Dudas con tu tarjeta? ¡Pregúntame!</div>
+  <button class="robot-fab" id="robotFab" onclick="toggleWidget()" aria-label="Abrir Asistente IA">
+    <svg id="robotIconSvg" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="4" y="7" width="16" height="12" rx="4"></rect>
+      <line x1="12" y1="3" x2="12" y2="7"></line>
+      <circle cx="12" cy="2.5" r="1"></circle>
+      <circle cx="9.5" cy="12.5" r="1.2" fill="currentColor"></circle>
+      <circle cx="14.5" cy="12.5" r="1.2" fill="currentColor"></circle>
+      <path d="M9 16h6"></path>
+    </svg>
+  </button>
+
+  <!-- Main Widget Popover -->
+  <div class="widget-panel" id="widgetPanel">
+    <!-- 1. Menu View -->
+    <div class="menu-view" id="menuView">
+      <h3>🤖 Comienza con nuestro Agente IA</h3>
+      <button class="menu-primary" onclick="selectPreset('cards')">
+        💳 Consultar mis tarjetas y línea
+      </button>
+
+      <div class="menu-section-label">Otras opciones:</div>
+      <button class="menu-option" onclick="selectPreset('increase')">
+        <div class="menu-opt-left">
+          <div class="menu-opt-icon">📈</div>
+          <div>
+            <div class="menu-opt-title">Solicitar aumento de línea</div>
+            <div class="menu-opt-sub">Evaluación con aprobación de asesor</div>
+          </div>
+        </div>
+        <span>›</span>
+      </button>
+
+      <button class="menu-option" onclick="selectPreset('benefits')">
+        <div class="menu-opt-left">
+          <div class="menu-opt-icon">✨</div>
+          <div>
+            <div class="menu-opt-title">Beneficios, TEA y requisitos</div>
+            <div class="menu-opt-sub">Condiciones de tarjetas vigentes</div>
+          </div>
+        </div>
+        <span>›</span>
+      </button>
+
+      <button class="menu-option" onclick="selectPreset('help')">
+        <div class="menu-opt-left">
+          <div class="menu-opt-icon">🛟</div>
+          <div>
+            <div class="menu-opt-title">Centro de Ayuda</div>
+            <div class="menu-opt-sub">Preguntas frecuentes y plazos</div>
+          </div>
+        </div>
+        <span>›</span>
+      </button>
+
+      <div class="menu-foot" id="menuFootNote">
+        🔒 Te pediremos tu código de cliente y clave de 6 dígitos antes de iniciar el chat (0 tokens antes del acceso).
+      </div>
+    </div>
+
+    <!-- 2. Login View -->
+    <div class="login-view" id="loginView">
+      <div class="login-top">
+        <button class="back-link" onclick="showView('menu')">← Volver a opciones</button>
+        <span style="font-size:11.5px;color:var(--text-muted);font-weight:700;">Banca Segura</span>
+      </div>
+      <div class="login-badge" id="loginContextBanner">
+        Ingresa tu código de cliente y clave de internet de 6 dígitos para continuar.
+      </div>
+      <form onsubmit="handleLogin(event)">
+        <label class="field-label" for="customerCodeInput">Código de cliente</label>
+        <input class="field-input" id="customerCodeInput" type="text" placeholder="Ej: CUS-1001" autocomplete="off" required />
+
+        <label class="field-label" for="pinInput">Clave de internet (6 dígitos)</label>
+        <input class="field-input" id="pinInput" type="password" inputmode="numeric" maxlength="6" placeholder="••••••" required />
+
+        <button type="button" class="demo-fill-btn" onclick="fillDemoCredentials()">
+          ⚡ Autocompletar cliente demo (Lucía · CUS-1001 · PIN 123456)
+        </button>
+        <div style="font-size:11px;color:var(--text-muted);margin-bottom:8px;">
+          Clientes de laboratorio disponibles: CUS-1001, CUS-1002 o CUS-1003 (PIN: 123456).
+        </div>
+
+        <div class="login-error" id="loginError"></div>
+        <button type="submit" class="submit-login">Ingresar y continuar</button>
+      </form>
+    </div>
+
+    <!-- 3. Chat View -->
+    <div class="chat-view" id="chatView">
+      <div class="chat-header">
+        <div class="chat-header-info">
+          <strong>🤖 Agente BCP · Tarjetas</strong>
+          <span id="chatUserSubtitle">Sesión verificada</span>
+        </div>
+        <div class="chat-head-btns">
+          <button class="mini-head-btn" onclick="showView('menu')">Menú</button>
+          <button class="mini-head-btn" onclick="resetChatSession()">Nueva</button>
+          <button class="mini-head-btn" onclick="handleLogout()">Salir</button>
+        </div>
+      </div>
+
+      <div class="chat-messages" id="chatMessages"></div>
+
+      <div class="quick-chips">
+        <button type="button" class="qchip" onclick="runShortcut('cards')">💳 Mis tarjetas</button>
+        <button type="button" class="qchip" onclick="runShortcut('increase')">📈 Aumentar línea</button>
+        <button type="button" class="qchip" onclick="runShortcut('benefits_only')">✨ Beneficios</button>
+        <button type="button" class="qchip" onclick="runShortcut('benefits')">💰 TEA y membresía</button>
+        <button type="button" class="qchip" onclick="runShortcut('help')">🛟 Centro de Ayuda</button>
+        <button type="button" class="qchip" onclick="runShortcut('security')">🛡️ Seguridad</button>
+      </div>
+
+      <form class="chat-input-row" onsubmit="handleChatSubmit(event)">
+        <input id="chatInput" type="text" placeholder="Escribe tu consulta sobre tarjetas..." autocomplete="off" />
+        <button class="send-btn" id="sendBtn" type="submit">Enviar</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      widgetOpen: false,
+      view: "menu", // menu | login | chat
+      token: null,
+      customer: null,
+      sessionId: null,
+      pendingPreset: null,
+      pendingPollTimer: null,
+      busy: false,
+    };
+
+    const MENU_PRESETS = {
+      cards: {
+        topic: "Consultar tus tarjetas y línea de crédito",
+        hint: "Preparé tu consulta abajo. Puedes editarla si deseas y presionar Enviar.",
+        buildDraft: (c) => `¿Qué tarjetas tengo activas y cuál es mi línea de crédito disponible? (Cliente ${c.id})`,
+      },
+      increase: {
+        topic: "Solicitar un aumento de línea de crédito",
+        hint: "Envía la consulta para que el agente revise tus productos y te pida los datos del aumento.",
+        buildDraft: (c) => `Quisiera solicitar un aumento de línea de crédito. (Cliente ${c.id})`,
+      },
+      benefits: {
+        topic: "Consultar TEA y membresía",
+        hint: "Puedes consultar usando los atajos o escribir tu pregunta abajo.",
+        buildDraft: () => "¿Cuál es la TEA de compras y membresía anual de la Tarjeta Platinum?",
+      },
+      benefits_only: {
+        topic: "Beneficios, puntos y millas de tarjetas",
+        hint: "Puedes consultar usando los atajos o escribir tu pregunta abajo.",
+        buildDraft: () => "¿Qué beneficios, acumulación de puntos o millas y ventajas ofrecen las tarjetas de crédito?",
+      },
+      help: {
+        topic: "Centro de Ayuda sobre tarjetas",
+        hint: "Revisa la consulta preparada abajo y presiona Enviar cuando estés listo.",
+        buildDraft: () => "¿En cuánto tiempo responden una solicitud de aumento de línea y qué requisitos tiene?",
+      },
+      clasica: {
+        topic: "Consultar Visa Clásica",
+        hint: "Consulta lista abajo; puedes ajustarla antes de Enviar.",
+        buildDraft: () => "¿Cuál es la TEA de compras y acumulación de puntos de la Visa Clásica?",
+      },
+      oro: {
+        topic: "Consultar Tarjeta Oro",
+        hint: "Consulta lista abajo; puedes ajustarla antes de Enviar.",
+        buildDraft: () => "¿Cuál es el ingreso mínimo y cómo se exonera la membresía de la Tarjeta Oro?",
+      },
+      platinum: {
+        topic: "Consultar Tarjeta Platinum",
+        hint: "Consulta lista abajo; puedes ajustarla antes de Enviar.",
+        buildDraft: () => "¿Cuál es la membresía anual de la Tarjeta Platinum y cómo se exonera?",
+      },
+      security: {
+        topic: "Seguridad y protección de tarjeta",
+        hint: "Revisa la pregunta preparada abajo o edítala antes de Enviar.",
+        buildDraft: () => "¿Qué medidas de seguridad y requisitos aplican para proteger mi tarjeta y solicitar cambios?",
+      },
+    };
+
+    const TOOL_LABELS = {
+      get_cards: "Tarjetas del cliente",
+      get_credit_line: "Línea de crédito",
+      get_card_transactions: "Movimientos recientes",
+      request_credit_line_increase: "Solicitud de aumento de línea",
+      block_card: "Bloqueo temporal de tarjeta",
+    };
+
+    const TOOL_LOADING_LABELS = {
+      get_cards: "Consultando tus tarjetas...",
+      get_credit_line: "Verificando tu línea y saldo disponible...",
+      get_card_transactions: "Consultando movimientos...",
+      request_credit_line_increase: "Registrando solicitud para evaluación...",
+      block_card: "Procesando solicitud de seguridad...",
+    };
+
+    function formatPen(value) {
+      if (typeof value !== "number" || Number.isNaN(value)) return "—";
+      return `S/ ${value.toLocaleString("es-PE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+
+    function escapeHtml(text) {
+      return String(text ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function formatCitationLabel(cit) {
+      const rawSource = String(cit?.source || "Guía oficial")
+        .replace(/\.(md|txt|pdf|html)$/i, "")
+        .replace(/[-_]+/g, " ");
+      const section = cit?.section ? ` · ${cit.section}` : "";
+      return `📄 Guía oficial${section || ": " + rawSource}`;
+    }
+
+    async function checkHealth() {
+      const dot = document.getElementById("agentDot");
+      const text = document.getElementById("agentStatusText");
+      try {
+        const res = await fetch("/api/health");
+        const data = await res.json();
+        const isAzure = String(data.agent_url || "").includes("azurecontainerapps.io");
+        const label = isAzure ? "Azure (ca-agent-chat-02)" : data.agent_url;
+        if (data.agent_connected) {
+          dot.className = "dot online";
+          text.textContent = `Agente activo en ${label}`;
+        } else {
+          dot.className = "dot offline";
+          text.textContent = `Agente sin respuesta en ${label}`;
+        }
+      } catch {
+        dot.className = "dot offline";
+        text.textContent = "Sin conexión con demo/server.py";
+      }
+    }
+
+    function toggleWidget(forceOpen = null) {
+      const panel = document.getElementById("widgetPanel");
+      const tooltip = document.getElementById("robotTooltip");
+      state.widgetOpen = forceOpen !== null ? forceOpen : !state.widgetOpen;
+      panel.classList.toggle("open", state.widgetOpen);
+      tooltip.style.display = state.widgetOpen ? "none" : "block";
+      document.getElementById("robotFab").innerHTML = state.widgetOpen
+        ? '<span style="font-size:26px;font-weight:700;line-height:1;">×</span>'
+        : `<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="16" height="12" rx="4"></rect><line x1="12" y1="3" x2="12" y2="7"></line><circle cx="12" cy="2.5" r="1"></circle><circle cx="9.5" cy="12.5" r="1.2" fill="currentColor"></circle><circle cx="14.5" cy="12.5" r="1.2" fill="currentColor"></circle><path d="M9 16h6"></path></svg>`;
+    }
+
+    function openWidgetMenu() {
+      toggleWidget(true);
+      showView("menu");
+    }
+
+    function openWidgetPreset(presetKey) {
+      toggleWidget(true);
+      selectPreset(presetKey);
+    }
+
+    function openLoginDirect() {
+      toggleWidget(true);
+      if (state.token) {
+        showView("chat");
+      } else {
+        state.pendingPreset = null;
+        document.getElementById("loginContextBanner").textContent =
+          "Ingresa tu código de cliente y clave de internet de 6 dígitos para continuar.";
+        showView("login");
+      }
+    }
+
+    function showView(viewName) {
+      state.view = viewName;
+      document.getElementById("menuView").style.display = viewName === "menu" ? "block" : "none";
+      document.getElementById("loginView").style.display = viewName === "login" ? "block" : "none";
+      document.getElementById("chatView").style.display = viewName === "chat" ? "flex" : "none";
+    }
+
+    function clearChatInput() {
+      const input = document.getElementById("chatInput");
+      if (!input) return;
+      input.value = "";
+      input.focus();
+    }
+
+    function selectPreset(presetKey) {
+      const preset = MENU_PRESETS[presetKey] || MENU_PRESETS.cards;
+      if (!state.token) {
+        state.pendingPreset = presetKey;
+        document.getElementById("loginContextBanner").textContent =
+          `Por seguridad, valida tu código de cliente y clave de 6 dígitos para continuar con: ${preset.topic}.`;
+        showView("login");
+        return;
+      }
+      showView("chat");
+      if (document.getElementById("chatMessages").children.length === 0 && state.customer) {
+        appendAgentNotice(`¡Hola ${state.customer.name.split(" ")[0]}! Sesión validada (${state.customer.id}). Escribe tu consulta o usa los atajos de abajo.`);
+      }
+      clearChatInput();
+    }
+
+    function runShortcut(presetKey) {
+      const preset = MENU_PRESETS[presetKey] || MENU_PRESETS.cards;
+      if (!state.token || state.busy) return;
+      showView("chat");
+      const input = document.getElementById("chatInput");
+      if (!input) return;
+      input.value = preset.buildDraft(state.customer);
+      input.focus();
+      input.setSelectionRange(input.value.length, input.value.length);
+      input.classList.remove("draft-highlight");
+      void input.offsetWidth;
+      input.classList.add("draft-highlight");
+      setTimeout(() => input.classList.remove("draft-highlight"), 1400);
+    }
+
+    function fillDemoCredentials() {
+      document.getElementById("customerCodeInput").value = "CUS-1001";
+      document.getElementById("pinInput").value = "123456";
+      document.getElementById("loginError").style.display = "none";
+    }
+
+    async function handleLogin(event) {
+      event.preventDefault();
+      const customerCode = document.getElementById("customerCodeInput").value.trim();
+      const pin = document.getElementById("pinInput").value.trim();
+      const errBox = document.getElementById("loginError");
+      errBox.style.display = "none";
+
+      try {
+        const res = await fetch("/api/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ customer_code: customerCode, pin }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          errBox.textContent = data.detail || "Credenciales inválidas.";
+          errBox.style.display = "block";
+          return;
+        }
+        state.token = data.token;
+        state.customer = data.customer;
+        state.sessionId = null;
+        updateAuthUi();
+        showView("chat");
+        document.getElementById("chatMessages").innerHTML = "";
+
+        if (state.pendingPreset) {
+          const presetKey = state.pendingPreset;
+          state.pendingPreset = null;
+          const preset = MENU_PRESETS[presetKey] || MENU_PRESETS.cards;
+          appendAgentNotice(`¡Hola ${state.customer.name}! Sesión validada (${state.customer.id}).\nElegiste "${preset.topic}". Escribe tu consulta abajo o pulsa uno de los atajos.`);
+        } else {
+          appendAgentNotice(`¡Hola ${state.customer.name}! Sesión validada (${state.customer.id}). ¿En qué te ayudo hoy con tu tarjeta?`);
+        }
+        clearChatInput();
+      } catch {
+        errBox.textContent = "No se pudo validar el acceso con el servidor.";
+        errBox.style.display = "block";
+      }
+    }
+
+    async function handleLogout() {
+      if (state.token) {
+        await fetch("/api/auth/logout", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${state.token}` },
+        }).catch(() => {});
+      }
+      state.token = null;
+      state.customer = null;
+      state.sessionId = null;
+      state.pendingPreset = null;
+      stopPendingPolling();
+      updateAuthUi();
+      showView("menu");
+    }
+
+    function updateAuthUi() {
+      const navBtn = document.getElementById("navLoginBtn");
+      const sub = document.getElementById("chatUserSubtitle");
+      const foot = document.getElementById("menuFootNote");
+      if (state.customer) {
+        navBtn.className = "pill-btn logged";
+        navBtn.textContent = `✓ ${state.customer.name.split(" ")[0]} (${state.customer.id})`;
+        sub.textContent = `${state.customer.name} · ${state.customer.id}`;
+        foot.textContent = `✓ Sesión activa como ${state.customer.name} (${state.customer.id}).`;
+      } else {
+        navBtn.className = "pill-btn";
+        navBtn.textContent = "🔒 Banca por Internet";
+        sub.textContent = "Sesión verificada";
+        foot.textContent = "🔒 Te pediremos tu código de cliente y clave de 6 dígitos antes de iniciar el chat (0 tokens antes del acceso).";
+      }
+    }
+
+    function resetChatSession() {
+      state.sessionId = null;
+      stopPendingPolling();
+      document.getElementById("chatMessages").innerHTML = "";
+      if (state.customer) {
+        appendAgentNotice("Nueva conversación iniciada.");
+      }
+    }
+
+    function appendAgentNotice(text) {
+      const box = document.getElementById("chatMessages");
+      const div = document.createElement("div");
+      div.className = "msg agent";
+      div.textContent = text;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function createMessageCard(role) {
+      const box = document.getElementById("chatMessages");
+      const el = document.createElement("div");
+      el.className = `msg ${role}`;
+      box.appendChild(el);
+      box.scrollTop = box.scrollHeight;
+      return el;
+    }
+
+    async function handleChatSubmit(event) {
+      event.preventDefault();
+      const input = document.getElementById("chatInput");
+      const text = input.value.trim();
+      if (!text || state.busy) return;
+      input.value = "";
+      await sendChatMessage(text);
+    }
+
+    async function sendChatMessage(message) {
+      if (!state.token || state.busy) return;
+      state.busy = true;
+      document.getElementById("sendBtn").disabled = true;
+
+      const userEl = createMessageCard("user");
+      userEl.textContent = message;
+
+      const agentEl = createMessageCard("agent");
+      const toolsDiv = document.createElement("div");
+      toolsDiv.className = "tool-pills";
+      const bannerDiv = document.createElement("div");
+      const loaderDiv = document.createElement("div");
+      loaderDiv.className = "thinking-indicator";
+      loaderDiv.innerHTML = `
+        <span class="thinking-spinner" aria-hidden="true"></span>
+        <span class="typing-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+        <span class="thinking-label">Validando seguridad...</span>
+      `;
+      const thinkingLabelEl = loaderDiv.querySelector(".thinking-label");
+      const textDiv = document.createElement("div");
+      const citationsDiv = document.createElement("div");
+      citationsDiv.className = "citations-wrap";
+      const pendingDiv = document.createElement("div");
+      agentEl.append(bannerDiv, toolsDiv, loaderDiv, textDiv, citationsDiv, pendingDiv);
+
+      const box = document.getElementById("chatMessages");
+      const toolMap = new Map();
+      let streamedText = "";
+
+      try {
+        const res = await fetch("/api/chat/stream", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${state.token}`,
+          },
+          body: JSON.stringify({ session_id: state.sessionId, message }),
+        });
+
+        if (!res.ok) {
+          loaderDiv.remove();
+          const err = await res.json().catch(() => ({}));
+          textDiv.textContent = err.detail || `Error HTTP ${res.status}`;
+          return;
+        }
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder("utf-8");
+        let buffer = "";
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const blocks = buffer.split("\n\n");
+          buffer = blocks.pop() || "";
+
+          for (const block of blocks) {
+            if (!block.trim()) continue;
+            let evName = "message";
+            let evData = "";
+            for (const line of block.split("\n")) {
+              if (line.startsWith("event: ")) evName = line.slice(7).trim();
+              if (line.startsWith("data: ")) evData += line.slice(6);
+            }
+            if (!evData) continue;
+            const data = JSON.parse(evData);
+
+            if (evName === "start") {
+              state.sessionId = data.session_id;
+              if (thinkingLabelEl) thinkingLabelEl.textContent = "Analizando tu consulta...";
+            } else if (evName === "tool_call") {
+              if (thinkingLabelEl) {
+                thinkingLabelEl.textContent = TOOL_LOADING_LABELS[data.name] || "Consultando información bancaria...";
+              }
+              const pill = document.createElement("span");
+              pill.className = "tool-pill";
+              pill.textContent = `⏳ ${TOOL_LABELS[data.name] || "Consultando"}...`;
+              toolsDiv.appendChild(pill);
+              toolMap.set(data.id, { pill, name: data.name });
+            } else if (evName === "tool_result") {
+              const entry = toolMap.get(data.id);
+              const pill = entry ? entry.pill : document.createElement("span");
+              const friendlyName = TOOL_LABELS[data.name] || "Consulta";
+              if (data.status === "ok") {
+                pill.className = "tool-pill";
+                pill.textContent = `✓ ${friendlyName}`;
+              } else if (data.status === "pending_approval") {
+                pill.className = "tool-pill pending";
+                pill.textContent = `⏳ ${friendlyName} en revisión`;
+              } else {
+                pill.className = "tool-pill";
+                pill.dataset.transientError = "1";
+                pill.textContent = `↺ Reintentando ${friendlyName.toLowerCase()}...`;
+              }
+              if (!entry) toolsDiv.appendChild(pill);
+            } else if (evName === "delta") {
+              if (loaderDiv.parentNode) loaderDiv.remove();
+              streamedText += data.text;
+              textDiv.textContent = streamedText;
+            } else if (evName === "end") {
+              if (loaderDiv.parentNode) loaderDiv.remove();
+              state.sessionId = data.session_id;
+              const okCount = toolsDiv.querySelectorAll('.tool-pill:not([data-transient-error="1"])').length;
+              toolsDiv.querySelectorAll('[data-transient-error="1"]').forEach(el => {
+                if (okCount > 0) {
+                  el.remove();
+                } else {
+                  el.className = "tool-pill error";
+                  el.textContent = "⚠ Servicio bancario temporalmente no disponible";
+                }
+              });
+              textDiv.textContent = data.answer;
+              if (data.blocked) {
+                bannerDiv.className = "blocked-banner";
+                bannerDiv.textContent = "🛡️ Consulta bloqueada por política de seguridad bancaria";
+              }
+              citationsDiv.innerHTML = "";
+              for (const cit of data.citations || []) {
+                const chip = document.createElement("span");
+                chip.className = "citation-chip";
+                chip.textContent = formatCitationLabel(cit);
+                citationsDiv.appendChild(chip);
+              }
+              if (data.pending_action) {
+                pendingDiv.className = "pending-card";
+                pendingDiv.dataset.actionId = data.pending_action.id;
+                pendingDiv.innerHTML = `⏳ <strong>Solicitud enviada a validación de un asesor</strong><div style="margin-top:3px;">Un asesor está revisando tu solicitud. Recibirás la confirmación aquí mismo cuando sea evaluada.</div>`;
+                startPendingPolling(state.sessionId, data.pending_action.id);
+              }
+            } else if (evName === "error") {
+              if (loaderDiv.parentNode) loaderDiv.remove();
+              bannerDiv.className = "blocked-banner";
+              bannerDiv.textContent = `⚠ No se pudo completar la consulta: ${data.detail}`;
+              if (!streamedText) textDiv.textContent = "";
+            }
+            box.scrollTop = box.scrollHeight;
+          }
+        }
+      } catch (err) {
+        if (loaderDiv.parentNode) loaderDiv.remove();
+        textDiv.textContent = "Error de conexión con el agente local.";
+      } finally {
+        if (loaderDiv.parentNode) loaderDiv.remove();
+        state.busy = false;
+        document.getElementById("sendBtn").disabled = false;
+        box.scrollTop = box.scrollHeight;
+      }
+    }
+
+    function stopPendingPolling() {
+      if (state.pendingPollTimer) {
+        clearInterval(state.pendingPollTimer);
+        state.pendingPollTimer = null;
+      }
+    }
+
+    function startPendingPolling(sessionId, actionId) {
+      stopPendingPolling();
+      if (!sessionId || !actionId || !state.token) return;
+      state.pendingPollTimer = setInterval(async () => {
+        if (!state.token || state.sessionId !== sessionId) {
+          stopPendingPolling();
+          return;
+        }
+        try {
+          const url = `/api/chat/pending-result?session_id=${encodeURIComponent(sessionId)}&action_id=${encodeURIComponent(actionId)}`;
+          const res = await fetch(url, { headers: { Authorization: `Bearer ${state.token}` } });
+          if (!res.ok) return;
+          const payload = await res.json();
+          if (!payload.resolved || !payload.turn) return;
+          stopPendingPolling();
+          if (payload.customer) state.customer = payload.customer;
+
+          const turn = payload.turn;
+          const toolStatus = turn.tools?.[0]?.status;
+          const advisorDecision = payload.advisor_decision || (toolStatus === "rejected" ? "reject" : "approve");
+          const isRejected = advisorDecision === "reject" || toolStatus === "rejected";
+          const isBankError = !isRejected && toolStatus !== "ok";
+          const prevCard = document.querySelector(`.pending-card[data-action-id="${CSS.escape(actionId)}"]`);
+          if (prevCard) {
+            prevCard.style.background = isRejected ? "#fef2f2" : isBankError ? "#fff7ed" : "#ecfdf5";
+            prevCard.style.borderColor = isRejected ? "#fecaca" : isBankError ? "#fed7aa" : "#a7f3d0";
+            prevCard.style.color = isRejected ? "#b91c1c" : isBankError ? "#b45309" : "#047857";
+            prevCard.innerHTML = isRejected
+              ? "× <strong>Revisada por el asesor:</strong> solicitud rechazada."
+              : isBankError
+                ? "✓ <strong>Aprobada por el asesor:</strong> el servicio bancario reportó una demora al confirmar."
+                : "✓ <strong>Revisada por el asesor:</strong> solicitud aprobada para trámite en el banco.";
+            const prevPill = prevCard.closest(".msg.agent")?.querySelector(".tool-pill.pending");
+            if (prevPill) {
+              prevPill.className = `tool-pill ${isRejected ? "error" : isBankError ? "pending" : ""}`;
+              prevPill.textContent = isRejected
+                ? "× Rechazada por asesor"
+                : isBankError
+                  ? "⚠ Aprobada (pendiente confirmación)"
+                  : "✓ Autorizada por asesor";
+            }
+          }
+          const agentEl = createMessageCard("agent");
+          const pills = document.createElement("div");
+          pills.className = "tool-pills";
+          const pill = document.createElement("span");
+          pill.className = `tool-pill ${isRejected ? "error" : isBankError ? "pending" : ""}`;
+          pill.textContent = isRejected
+            ? "× Solicitud rechazada por el asesor"
+            : isBankError
+              ? "✓ Aprobada por asesor (con demora del banco)"
+              : "✓ Solicitud aprobada por el asesor";
+          pills.appendChild(pill);
+          const bodyDiv = document.createElement("div");
+          bodyDiv.textContent = turn.answer;
+          agentEl.append(pills, bodyDiv);
+        } catch {
+          // sigue reintentando en el siguiente ciclo
+        }
+      }, 1500);
+    }
+
+    checkHealth();
+    setInterval(checkHealth, 15000);
+  </script>
+</body>
+</html>
