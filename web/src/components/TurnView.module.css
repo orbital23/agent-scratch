@@ -171,8 +171,11 @@
 
 /* la aprobación es una sección de la respuesta, separada por un filo magenta, no una tarjeta dentro de otra */
 .approval {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
   margin-inline: -18px;
-  padding: 16px 18px 2px;
+  padding: 16px 18px 4px;
   border-top: 2px solid var(--magenta);
   background: linear-gradient(var(--magenta-soft), rgb(253 238 247 / 0) 70%);
 }
@@ -224,43 +227,23 @@
   font-variant-numeric: tabular-nums;
 }
 
-.approvalActions {
-  display: flex;
-  gap: 8px;
-  margin-top: 16px;
-}
-
-.approve,
-.reject {
-  height: 38px;
-  padding: 0 18px;
-  border-radius: var(--radius-control);
-  font-weight: 600;
-  font-size: var(--step--1);
-}
-
-.approve {
+/* para quien presenta: salta al panel del asesor; el cliente real no lo vería */
+.advisorLink {
+  align-self: flex-start;
+  margin-top: 12px;
+  padding: 0;
   border: 0;
-  background: var(--ink);
-  color: #fff;
+  background: none;
+  color: var(--magenta-deep);
+  font-size: var(--step--1);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: rgb(184 33 127 / 0.4);
+  text-underline-offset: 3px;
 }
 
-.approve:hover:not(:disabled) {
-  background: var(--ink-2);
-}
-
-.reject {
-  border: 1px solid var(--ink);
-  background: var(--panel);
-}
-
-.reject:hover:not(:disabled) {
-  background: var(--ground);
-}
-
-.approve:disabled,
-.reject:disabled {
-  opacity: 0.5;
+.advisorLink:hover {
+  text-decoration-color: currentColor;
 }
 
 .trace {

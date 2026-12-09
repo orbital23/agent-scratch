@@ -18,6 +18,7 @@ import {
   type Turn,
 } from "@/lib/turns";
 
+import { AdvisorView } from "./AdvisorView";
 import { Inspector } from "./Inspector";
 import { TurnView } from "./TurnView";
 import styles from "./Console.module.css";
@@ -76,7 +77,9 @@ export function Console() {
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [showExamples, setShowExamples] = useState(false);
-  const [mobileView, setMobileView] = useState<"chat" | "trace">("chat");
+  // el panel derecho: el recorrido del turno o la vista del asesor; en móvil, la conversación es una pestaña más
+  const [panel, setPanel] = useState<"trace" | "advisor">("trace");
+  const [mobileView, setMobileView] = useState<"chat" | "panel">("chat");
   const abortRef = useRef<AbortController | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -93,6 +96,19 @@ export function Console() {
   useEffect(() => {
     void refreshHealth();
   }, [refreshHealth]);
+
+  const pendingCount = turns.filter(
+    (turn) =>
+      turn.pendingAction &&
+      (!turn.actionState || turn.actionState === "failed"),
+  ).length;
+  const seenPending = useRef(0);
+
+  useEffect(() => {
+    // una solicitud nueva pasa al asesor: en pantalla ancha el panel cambia solo; en móvil la pestaña lo avisa
+    if (pendingCount > seenPending.current) setPanel("advisor");
+    seenPending.current = pendingCount;
+  }, [pendingCount]);
 
   useEffect(() => {
     // en vacío se queda arriba, en el titular; con turnos, baja al último
@@ -153,8 +169,8 @@ export function Console() {
     const follow = newTurn(
       "decision",
       decision === "approve"
-        ? "Aprobaste la solicitud."
-        : "Rechazaste la solicitud.",
+        ? "El asesor aprobó la solicitud."
+        : "El asesor rechazó la solicitud.",
       decision,
     );
     setTurns((current) => [...current, follow]);
@@ -169,10 +185,19 @@ export function Console() {
       }));
     } catch (error) {
       updateTurn(follow.id, (current) => failed(current, errorDetail(error)));
-      updateTurn(turn.id, (current) => ({ ...current, actionState: "failed" }));
+      updateTurn(turn.id, (current) => ({
+        ...current,
+        actionState: "failed",
+        actionError: errorDetail(error),
+      }));
     } finally {
       setBusy(false);
     }
+  }
+
+  function showPanel(view: "trace" | "advisor") {
+    setPanel(view);
+    setMobileView("panel");
   }
 
   function reset() {
@@ -181,6 +206,7 @@ export function Console() {
     setSessionId(null);
     setSelectedId(null);
     setDraft("");
+    setPanel("trace");
     setMobileView("chat");
     inputRef.current?.focus();
   }
@@ -248,10 +274,21 @@ export function Console() {
             <button
               type="button"
               role="tab"
-              aria-selected={mobileView === "trace"}
-              onClick={() => setMobileView("trace")}
+              aria-selected={mobileView === "panel" && panel === "trace"}
+              onClick={() => showPanel("trace")}
             >
               Recorrido
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mobileView === "panel" && panel === "advisor"}
+              onClick={() => showPanel("advisor")}
+            >
+              Asesor
+              {pendingCount > 0 && (
+                <span className={styles.badge}>{pendingCount}</span>
+              )}
             </button>
           </div>
           <button
@@ -276,8 +313,9 @@ export function Console() {
                   </h2>
                   <p className={styles.emptyLead}>
                     Responde sobre tarjetas con los documentos del banco,
-                    consulta los datos del cliente y pide tu aprobación antes de
-                    cambiar algo. En el recorrido ves qué hizo en cada turno.
+                    consulta los datos del cliente y, antes de cambiar algo,
+                    espera la decisión de un asesor. En el recorrido ves qué
+                    hizo en cada turno.
                   </p>
                   <Examples
                     onPick={(message) => void send(message)}
@@ -292,10 +330,9 @@ export function Console() {
                     selected={selected?.id === turn.id}
                     onSelect={() => {
                       setSelectedId(turn.id);
-                      setMobileView("trace");
+                      showPanel("trace");
                     }}
-                    onDecide={(decision) => void decide(turn, decision)}
-                    canDecide={!busy && !!sessionId}
+                    onOpenAdvisor={() => showPanel("advisor")}
                   />
                 ))
               )}
@@ -372,12 +409,56 @@ export function Console() {
           </form>
         </section>
 
-        <aside className={styles.inspector} aria-label="Recorrido del turno">
-          <Inspector
-            turn={selected}
-            sessionId={sessionId}
-            isLatest={!selected || selected.id === turns.at(-1)?.id}
-          />
+        <aside className={styles.inspector} aria-label="Panel lateral">
+          <div className={styles.panelTabs} role="tablist" aria-label="Panel">
+            <button
+              type="button"
+              role="tab"
+              id="tab-trace"
+              aria-controls="panel-body"
+              aria-selected={panel === "trace"}
+              onClick={() => setPanel("trace")}
+            >
+              Recorrido del turno
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="tab-advisor"
+              aria-controls="panel-body"
+              aria-selected={panel === "advisor"}
+              onClick={() => setPanel("advisor")}
+            >
+              Vista del asesor
+              {pendingCount > 0 && (
+                <span
+                  className={styles.badge}
+                  aria-label={`${pendingCount} por revisar`}
+                >
+                  {pendingCount}
+                </span>
+              )}
+            </button>
+          </div>
+          <div
+            id="panel-body"
+            role="tabpanel"
+            aria-labelledby={panel === "trace" ? "tab-trace" : "tab-advisor"}
+          >
+            {panel === "trace" ? (
+              <Inspector
+                turn={selected}
+                sessionId={sessionId}
+                isLatest={!selected || selected.id === turns.at(-1)?.id}
+              />
+            ) : (
+              <AdvisorView
+                turns={turns}
+                canDecide={!busy && !!sessionId}
+                onDecide={(turn, decision) => void decide(turn, decision)}
+              />
+            )}
+          </div>
         </aside>
       </main>
     </div>

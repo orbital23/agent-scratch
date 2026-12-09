@@ -58,7 +58,7 @@ export const INTENT_LABEL: Record<Intent, string> = {
 export const TOOL_STATUS_LABEL: Record<ToolStatus, string> = {
   ok: "Respondió",
   error: "Respondió con error",
-  pending_approval: "Espera tu aprobación",
+  pending_approval: "Espera al asesor",
   rejected: "Rechazada, no se ejecutó",
 };
 

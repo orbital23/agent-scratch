@@ -1,0 +1,180 @@
+.panel {
+  padding: 26px 28px 36px;
+}
+
+.heading {
+  font-size: var(--step-1);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.lead {
+  max-width: 46ch;
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: var(--step--1);
+}
+
+.requests {
+  list-style: none;
+  margin: 22px -28px 0;
+  padding: 0;
+}
+
+/* cada solicitud es una franja del panel, de borde a borde; la que espera lleva el filo magenta, como en el chat */
+.request {
+  padding: 18px 28px 20px;
+  border-top: 1px solid var(--line);
+}
+
+.request:last-child {
+  border-bottom: 1px solid var(--line);
+}
+
+.request[data-state="pending"],
+.request[data-state="deciding"],
+.request[data-state="failed"] {
+  border-top: 2px solid var(--magenta);
+  background: linear-gradient(var(--magenta-soft), rgb(253 238 247 / 0) 75%);
+}
+
+.requestHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.requestTitle {
+  font-size: var(--step-0);
+  font-weight: 700;
+}
+
+.request[data-state="pending"] .requestTitle,
+.request[data-state="deciding"] .requestTitle,
+.request[data-state="failed"] .requestTitle {
+  color: var(--magenta-deep);
+}
+
+.status {
+  flex: none;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background: var(--magenta-deep);
+  color: #fff;
+}
+
+.request[data-state="deciding"] .status {
+  background: var(--panel);
+  color: var(--muted);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+.request[data-state="approved"] .status {
+  background: var(--teal-soft);
+  color: var(--teal-deep);
+}
+
+.request[data-state="rejected"] .status {
+  background: var(--blocked-soft);
+  color: var(--blocked);
+}
+
+.quote {
+  margin: 12px 0 0;
+}
+
+.quote figcaption {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.quote blockquote {
+  margin: 4px 0 0;
+  max-width: 60ch;
+  padding-left: 12px;
+  border-left: 1px solid var(--line-strong);
+  color: var(--ink-2);
+  font-size: var(--step--1);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  margin: 14px 0 0;
+}
+
+.fields dt {
+  font-size: var(--step--1);
+  color: var(--ink-2);
+}
+
+.fields dd {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+.consequence {
+  margin-top: 14px;
+  color: var(--ink-2);
+  font-size: var(--step--1);
+}
+
+.error {
+  margin-top: 10px;
+  padding: 8px 12px;
+  border-radius: var(--radius-control);
+  background: var(--blocked-soft);
+  color: var(--blocked);
+  font-size: var(--step--1);
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.approve,
+.reject {
+  height: 38px;
+  padding: 0 18px;
+  border-radius: var(--radius-control);
+  font-weight: 600;
+  font-size: var(--step--1);
+}
+
+.approve {
+  border: 0;
+  background: var(--ink);
+  color: #fff;
+}
+
+.approve:hover:not(:disabled) {
+  background: var(--ink-2);
+}
+
+.reject {
+  border: 1px solid var(--ink);
+  background: var(--panel);
+}
+
+.reject:hover:not(:disabled) {
+  background: var(--ground);
+}
+
+.approve:disabled,
+.reject:disabled {
+  opacity: 0.5;
+}

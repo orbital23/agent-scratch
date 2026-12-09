@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 
-import type { Decision } from "@/lib/agent-types";
+import { actionFields } from "@/lib/actions";
 import { TOOL_LABEL } from "@/lib/agent-types";
 import type { Turn } from "@/lib/turns";
 
@@ -11,30 +11,15 @@ import styles from "./TurnView.module.css";
 interface Props {
   turn: Turn;
   selected: boolean;
-  canDecide: boolean;
   onSelect: () => void;
-  onDecide: (decision: Decision) => void;
-}
-
-const ARGUMENT_LABEL: Record<string, string> = {
-  card_id: "Tarjeta",
-  customer_id: "Cliente",
-  requested_limit: "Nueva línea solicitada",
-};
-
-function formatArgument(key: string, value: unknown): string {
-  if (key === "requested_limit" && typeof value === "number") {
-    return `S/ ${value.toLocaleString("es-PE", { minimumFractionDigits: 2 })}`;
-  }
-  return typeof value === "string" ? value : JSON.stringify(value);
+  onOpenAdvisor: () => void;
 }
 
 export function TurnView({
   turn,
   selected,
-  canDecide,
   onSelect,
-  onDecide,
+  onOpenAdvisor,
 }: Props) {
   const action = turn.pendingAction;
   const waiting = turn.status === "streaming" && !turn.answer;
@@ -67,7 +52,7 @@ export function TurnView({
               {turn.tools.length
                 ? "Consultando al banco…"
                 : turn.kind === "decision"
-                  ? "Ejecutando tu decisión…"
+                  ? "Ejecutando la decisión del asesor…"
                   : "Pensando…"}
             </p>
           )}
@@ -119,46 +104,36 @@ export function TurnView({
             >
               <h3 className={styles.approvalTitle}>
                 {turn.actionState === "approved"
-                  ? "Aprobaste esta solicitud"
+                  ? "Un asesor aprobó tu solicitud"
                   : turn.actionState === "rejected"
-                    ? "Rechazaste esta solicitud"
-                    : "Esta solicitud necesita tu aprobación"}
+                    ? "Un asesor rechazó tu solicitud"
+                    : "Tu solicitud está en revisión"}
               </h3>
               <p className={styles.approvalLead}>
-                {TOOL_LABEL[action.name] ?? action.name}. El agente no la
-                ejecuta hasta que un asesor decida.
+                {TOOL_LABEL[action.name] ?? action.name}.{" "}
+                {turn.actionState === "approved" ||
+                turn.actionState === "rejected"
+                  ? "Abajo te contamos qué pasó."
+                  : "Un asesor del banco la revisa antes de ejecutarla; el agente no la ejecuta solo."}
               </p>
               <dl className={styles.arguments}>
-                {Object.entries(action.arguments).map(([key, value]) => (
-                  <div key={key}>
-                    <dt>{ARGUMENT_LABEL[key] ?? key}</dt>
-                    <dd>{formatArgument(key, value)}</dd>
+                {actionFields(action.arguments).map(([label, value]) => (
+                  <div key={label}>
+                    <dt>{label}</dt>
+                    <dd>{value}</dd>
                   </div>
                 ))}
               </dl>
-              {(!turn.actionState || turn.actionState === "failed") && (
-                <div className={styles.approvalActions}>
+              {turn.actionState !== "approved" &&
+                turn.actionState !== "rejected" && (
                   <button
                     type="button"
-                    className={styles.approve}
-                    disabled={!canDecide}
-                    onClick={() => onDecide("approve")}
+                    className={styles.advisorLink}
+                    onClick={onOpenAdvisor}
                   >
-                    Aprobar solicitud
+                    Abrir la vista del asesor
                   </button>
-                  <button
-                    type="button"
-                    className={styles.reject}
-                    disabled={!canDecide}
-                    onClick={() => onDecide("reject")}
-                  >
-                    Rechazar
-                  </button>
-                </div>
-              )}
-              {turn.actionState === "deciding" && (
-                <p className={styles.approvalLead}>Enviando tu decisión…</p>
-              )}
+                )}
             </div>
           )}
 

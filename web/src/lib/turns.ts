@@ -22,6 +22,7 @@ export interface Turn {
   usage?: Usage;
   pendingAction: ToolCall | null;
   actionState?: ActionState;
+  actionError?: string; // por qué no llegó la decisión del asesor
   blocked: GuardLayer | null;
   error?: string;
   startedAt: number;
