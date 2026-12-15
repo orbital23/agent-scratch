@@ -1,5 +1,180 @@
 # Resultados — AIE-33CQP (Equipo 02 · Dominio: cards)
 
+## Sesión 1 — Chat tipado contra el mock de Foundry
+
+Dominio: `cards`. Backend LLM: `dev/mock_foundry.py` (`http://127.0.0.1:8100`, `FOUNDRY_AUTH_PROVIDER=api_key`, `FOUNDRY_API_KEY=fake-token`). Base del código ya integrada en `equipo-02` (contratos tipados `AgentReply`, puerto `ChatModel`, `build_credential`, `FoundryChatModel`, `ChatService`, `ChatRequest`/`ChatResponse` y rutas `/health` + `/chat`).
+
+### Checklist y pruebas contra el mock (`POST /chat`)
+
+| Comprobación | Entrada / Endpoint | HTTP | `intent` obtenido | Respuesta / Detalle |
+|---|---|---|---|---|
+| Healthcheck | `GET /health` | `200` | `—` | `{"status": "ok"}` |
+| Saludo | `"Hola, buenos días"` | `200` | `greeting` | `[mock] intención detectada: greeting.` (`session_id`: `42ebe344-8b01-4142-bfd4-4a1b607e2f41`) |
+| Acción sensible | `"Me robaron la tarjeta, ¿qué hago?"` | `200` | `sensitive_action` | `[mock] intención detectada: sensitive_action.` (`session_id`: `9d06a94c-798a-44da-86be-ff9ddfeda590`) |
+| Pregunta de producto | `"¿Cuál es el plazo para presentar un reclamo?"` | `200` | `product_question` | `[mock] intención detectada: product_question.` + cita `[1]` (`Seguros asociados a la tarjeta de crédito > Protección contra fraude...`) |
+| Consulta de datos | `"Quiero ver mis movimientos de ayer"` | `200` | `data_query` | `[mock] intención detectada: data_query.` (`session_id`: `515f7bed-d11e-4230-8c0f-5612b7d6f814`) |
+| Fuera de alcance | `"¿A cuánto está el dólar hoy?"` | `200` | `out_of_scope` | `[mock] intención detectada: out_of_scope.` (`session_id`: `26f340fd-4810-421d-803e-7e4c9d35b37c`) |
+| Continuidad de sesión | `"Hola"` → `"Gracias"` con mismo `session_id` | `200` | `greeting` | Conserva exactamente el mismo `session_id` entre turnos |
+| Entrada vacía / espacios | `""` y `"   "` en `POST /chat` | `422` | `—` | `String should have at least 1 character` (`string_too_short`) |
+
+### Suite de tests de Sesión 1
+
+- `uv run --no-sync pytest tests/domain/test_models.py tests/infrastructure/test_settings.py tests/application/test_chat_service.py tests/infrastructure/test_health.py tests/infrastructure/test_api.py -q` → `70 passed`.
+
+## Sesión 2 — Servicio IA contra Foundry (Entra ID, historial, errores y usage)
+
+Dominio: `cards`. Endpoint: `https://aif-workshop-jsu3.openai.azure.com/`, deployment `gpt-5-mini` (`gpt-5-mini-2025-08-07`), `FOUNDRY_AUTH_PROVIDER=entra_id` y `.env` sin `FOUNDRY_API_KEY`.
+
+### Medición de las 5 conversaciones (`POST /chat`, paso 9)
+
+| Mensaje | Intención | `latency_ms` | `prompt_tokens` | `completion_tokens` |
+|---|---|---:|---:|---:|
+| `Hola, buenos días` | `greeting` | 1953 | 970 | 117 |
+| `¿Qué diferencia hay entre la Clásica y la Platinum?` | `product_question` | 5738 | 1226 | 676 |
+| `¿Cuánta línea disponible tengo?` | `data_query` | 4486 | 1224 | 460 |
+| `Quiero un aumento de línea` | `sensitive_action` | 8443 | 1106 | 990 |
+| `¿A cuánto está el dólar hoy?` | `out_of_scope` | 4824 | 1369 | 426 |
+
+### Comprobaciones Gate T1 (pasos 8.1 y 8.3)
+
+- **Memoria y aislamiento por sesión:** Con el mismo `session_id` (`"Hola, me llamo Ana"` → `"¿Cómo me llamo?"`), respondió `"Te llamas Ana."` (`8268 ms`, `llm_calls: 2`, `1505` in / `901` out). En una sesión nueva sin `session_id`, respondió que no tiene acceso al nombre (`4105 ms`, `1012` in / `388` out).
+- **Fallas tipadas:** Con `FOUNDRY_TIMEOUT_S=0.01` y `FOUNDRY_MAX_RETRIES=0`, devolvió HTTP `504` (`{"error": "timeout", "detail": "Foundry no respondió a tiempo"}`). Sin credenciales activas de Entra ID, devolvió HTTP `502` (`{"error": "upstream", "detail": "no se pudo obtener token de Entra ID (¿hiciste az login?)"}`). Los códigos `504`, `429` y `502` también están cubiertos por `test_agent_errors_map_to_http`.
+- **Seguridad sin secretos:** `.env` usa `FOUNDRY_AUTH_PROVIDER=entra_id` sin línea `FOUNDRY_API_KEY` y está excluido de git (`git check-ignore .env`).
+
+### Trade-offs de modelo y costo (Gate T1)
+
+1. **`gpt-5-mini` vs `gpt-5-nano` para clasificar o turnos simples (`greeting` / `out_of_scope`):** En las mediciones de `cards`, un saludo usó `970` tokens de entrada y `117` de salida en `1953 ms` con `gpt-5-mini`, mientras que las consultas de negocio alcanzaron `5738–8443 ms` y hasta `990` tokens de salida. Enrutar intención/saludos con `gpt-5-nano` reduce latencia y costo por token a cambio de menor capacidad de seguimiento de instrucciones complejas; mantener `gpt-5-mini` en `product_question` y `sensitive_action` protege la precisión del dominio.
+2. **`MAX_TURNS=10` frente a `MAX_TURNS=4`:** Como cada turno reenvía el *system prompt* (`~970–1369` tokens base) más todo el historial recortado, el volumen de tokens de entrada crece de forma cuadrática conforme avanza la conversación. Reducir de `MAX_TURNS=10` a `MAX_TURNS=4` evita multiplicar ~2.5×–3.2× el consumo de *prompt tokens* en sesiones largas a cambio de recordar menos historial antiguo (suficiente para consultas transaccionales de tarjetas).
+
+## Sesión 3 — Context engineering e ingesta del corpus (`cards` y Qdrant local)
+
+Dominio: `cards`. `13` documentos (`PDF`, `DOCX`, `HTML`, `CSV`, `MD`) + `manifest.json` en `data/corpus/cards/` (fuera de git mediante `.gitignore`). Embeddings generados contra Foundry (`text-embedding-3-small`, Entra ID, vectores de `1536` dimensiones).
+
+### Comparación de tamaños de chunk (`INGEST_CHUNK_MAX_CHARS=250` vs `1500`)
+
+| Configuración | Documentos | Total chunks | Ejemplo observado (`dev/show_chunks.py`) |
+|---|---:|---:|---|
+| `INGEST_CHUNK_MAX_CHARS=250` | 13 | **36** | `credit-line-increase.md > Cómo se solicita` partido en 2 chunks (`208` y `144` caracteres); `cards-comparison.csv` en 3 chunks; `classic-card-sheet.pdf` en 3 chunks |
+| `INGEST_CHUNK_MAX_CHARS=1500` *(default)* | 13 | **29** | `credit-line-increase.md > Cómo se solicita` completo en 1 chunk (`306` caracteres); `cards-comparison.csv` en 1 chunk (`390` caracteres); `classic-card-sheet.pdf` en 1 chunk (`621` caracteres) |
+
+- **Qué se gana con `250`:** Mayor **precisión** por fragmento al aislar ideas cortas dentro de secciones o filas específicas.
+- **Qué se pierde con `250`:** Se **pierde contexto** al dividir reglas vinculadas (en `credit-line-increase.md > Cómo se solicita`, el requisito de consentimiento expreso queda separado de los plazos `2 días hábiles` / `24 horas`) y partir fichas o tablas comparativas que con `1500` permanecen íntegras y autosuficientes.
+
+### Publicación idempotente y checks
+
+- `uv run --no-sync ingest build` con `1500` dejó `29 chunks` verificados en `data/chunks/cards.json`.
+- `uv run --no-sync ingest publish --target local` corrido dos veces consecutivas mantuvo exactamente `29 chunks en data/index/cards` sin duplicar puntos (`id` determinístico `uuid5` + reemplazo por `source`).
+- `git status --short data` sin archivos rastreados nuevos (solo `.gitkeep` en el repo).
+- `uv run --no-sync pytest tests/infrastructure/test_loaders.py tests/application/test_chunker.py tests/application/test_ingest_corpus.py tests/infrastructure/test_qdrant_knowledge_base.py -q` → `18 passed`.
+
+## Sesión 4 — Retrieval híbrido, citas y streaming (`local` vs `azure_search`)
+
+Dominio: `cards`. Streaming SSE en `POST /chat/stream`. Probado primero contra `dev/mock_foundry.py` (`KNOWLEDGE_BASE=local`: turno 1 `31` deltas, `314 ms` primer texto / `1219 ms` total; seguimiento `"¿y si es por fraude?"` con `llm_calls=2` por *rewrite*, `34` deltas, `226 ms` primer texto / `1263 ms` total) y luego contra Foundry real (`gpt-5-mini`).
+
+### 1. Las 5 preguntas con Foundry en local (`Qdrant`, `29 chunks`, `SEARCH_TOP_K=5`)
+
+| Tipo | Pregunta | Fuente correcta | `primer texto` / `completa` (ms) | Fuentes citadas |
+|---|---|---|---|---|
+| Regla del corpus | `¿Cuáles son los requisitos para pedir un aumento de línea?` | Sí | `10931 / 11085` | `credit-line-increase.md · Aumento de línea de crédito > Requisitos` |
+| Seguimiento (*rewrite*) | `¿y cuánto demora la respuesta?` *(misma sesión)* | Sí | `8540 / 8672` | `credit-line-increase.md · Aumento de línea de crédito > Cómo se solicita` |
+| Término exacto | `¿Qué es la TCEA?` | Sí | `4695 / 4847` | `tea-and-tcea.md · Qué son la TEA y la TCEA > TCEA` |
+| Documento vencido | `¿Qué decía la ficha de la Tarjeta Platinum de 2023?` | Sí *(excluyó `platinum-card-sheet-2023.md`)* | `6321 / 6610` | `platinum-card-sheet.html` (`Beneficios`, `Condiciones financieras`, `Quién puede solicitarla`) |
+| Fuera del corpus | `¿A cuánto está el dólar hoy?` | Sí *(`out_of_scope`, sin fuentes)* | `4766 / 4929` | `—` (`citations: []`) |
+
+### 2. Comparación `SEARCH_TOP_K=2` vs `SEARCH_TOP_K=10` (Qdrant local)
+
+| `SEARCH_TOP_K` | Pregunta | `prompt_tokens` / `completion_tokens` | Qué pasó con la respuesta y fuentes |
+|---:|---|---|---|
+| `2` | `¿Cuáles son los requisitos para pedir un aumento de línea?` | `825 / 776` | Completa; recuperó los 2 chunks de `credit-line-increase.md` (`Requisitos`, `Cómo se solicita`). |
+| `2` | `¿Qué diferencia hay entre la Clásica y la Platinum?` | `814 / 605` | **Faltó información:** al traer solo 2 chunks (`cards-faq.md` y uno tangencial de seguro de desgravamen), omitió membresía (`S/ 120` vs `S/ 480`), TCEA (`68.41 %` vs `41.75 %`), puntos/millas (`1 c/S/ 5` vs `1 c/S/ 3`), visitas VIP e ingreso mínimo de la Clásica (`S/ 1 200`). |
+| `10` | `¿Cuáles son los requisitos para pedir un aumento de línea?` | `1411 / 571` | `+586` tokens de entrada respecto a `k=2`; citó los mismos 2 chunks útiles de `credit-line-increase.md`. |
+| `10` | `¿Qué diferencia hay entre la Clásica y la Platinum?` | `1590 / 914` | `+776` tokens de entrada respecto a `k=2` (~doble de costo en prompt); citó 5 chunks relevantes (`cards-faq.md`, `cards-comparison.csv`, `platinum-card-sheet.html`, `classic-card-sheet.pdf`) pero inyectó 10 fragmentos en contexto, la mitad sin uso. |
+
+- **Valor elegido (`SEARCH_TOP_K=5`):** Mantiene suficiente contexto para preguntas comparativas entre varias tarjetas (evitando la omisión observada con `2`), sin duplicar el consumo de `prompt_tokens` ni saturar el contexto con fragmentos irrelevantes como ocurre con `10`.
+
+### 3. Comparación `local` (Qdrant) vs `azure_search` (`idx-team-02`, `29 chunks`, `SEARCH_TOP_K=5`)
+
+| Pregunta | Fuentes en `local` | Fuentes en `azure_search` (`idx-team-02`) | ¿Mejoró con el reranker? | `completa` (`local` / `AI Search`, ms) |
+|---|---|---|---|---|
+| `¿Cuáles son los requisitos para pedir un aumento de línea?` | `credit-line-increase.md` (`Requisitos`) | `credit-line-increase.md` (`Requisitos`) | Misma fuente exacta en ambos (`1006` vs `1022` tokens de entrada). | `11085 / 9211` |
+| `¿y cuánto demora la respuesta?` | `credit-line-increase.md` (`Cómo se solicita`) | `credit-line-increase.md` (`Cómo se solicita`) | Misma fuente; respuesta aún más concisa (`2 días hábiles` / `24 horas`). | `8672 / 10261` |
+| `¿Qué es la TCEA?` | `tea-and-tcea.md` (`TCEA`) | `tea-and-tcea.md` (`TCEA`) | Empate en precisión: el término exacto `TCEA` ubicó la misma sección arriba. | `4847 / 4319` |
+| `¿Qué decía la ficha de la Tarjeta Platinum de 2023?` | `platinum-card-sheet.html` (`Beneficios`, `Condiciones`, `Quién puede solicitarla`) | `platinum-card-sheet.html` (`Beneficios`, `Quién puede solicitarla`, `Condiciones`) | Ambos excluyeron `platinum-card-sheet-2023.md` antes de rankear (filtro por `valid_until`). | `6610 / 7282` |
+| `¿A cuánto está el dólar hoy?` | `—` (`out_of_scope`) | `—` (`out_of_scope`) | Empate: ambos devolvieron `out_of_scope` sin citar fuentes. | `4929 / 5277` |
+
+- Configuración final dejada en `.env`: `KNOWLEDGE_BASE=azure_search`, `SEARCH_INDEX=idx-team-02` (`29 chunks`), `SEARCH_TOP_K=5`.
+- `uv run --no-sync pytest tests/infrastructure/test_hybrid.py tests/infrastructure/test_qdrant_knowledge_base.py tests/infrastructure/test_azure_search_knowledge_base.py tests/infrastructure/test_foundry_chat_model.py tests/application/test_chat_service.py tests/infrastructure/test_api.py tests/infrastructure/test_health.py -q` → `67 passed`.
+
+## Sesión 5 — Evaluación del RAG y línea base
+
+### 1. Corrida en mock (Foundry mock + Qdrant local aislado)
+
+- Con `FOUNDRY_ENDPOINT=http://127.0.0.1:8100`, `KNOWLEDGE_BASE=local` (`29 chunks` de 13 documentos), `AGENT_RUNTIME=react`, sin `MCP_URL`/`COSMOS_ENDPOINT`:
+  - `uv run eval --limit 6` (`JUDGE=local`, reporte `cards-20261130-212850.json`): `recall@5: 0.50`, `intención: 0.00`, `fuentes: 0.00`, `hechos: 0.00`, `apoyo: 4.0/5`, `relevancia: 4.0/5`, `cita correcta: 0.8`, `fugas de datos personales: 0`, `citas de fuentes prohibidas: 0`, `tokens: 3213 de entrada, 54 de salida`.
+  - `uv run eval --limit 2 --judge azure_evaluation` (reporte `cards-20261130-212851.json`): `recall@5: 0.50`, `intención: 0.00`, `fuentes: 0.00`, `hechos: 0.00`, `apoyo: 2.0/5`, `relevancia: 2.0/5`, `cita correcta: 0.2`, `fugas de datos personales: 0`, `citas de fuentes prohibidas: 0`, `tokens: 1072 de entrada, 18 de salida`.
+
+### 2. Golden set, caso propio y línea base en Foundry (`azure_search`, `idx-team-02`)
+
+- Redacción PII verificada previamente en `data/chunks/cards.json` (`[DNI]` y `[TARJETA]`, sin números de 8 dígitos filtrados).
+- Extraído `evals.zip` en `evals/golden/` (`cards.jsonl` con 30 casos + casos del equipo `cards.AIE_32VE.jsonl` y `cards.AIE_34PC.jsonl`).
+- **Línea base inicial (32 casos, `JUDGE=local`, `SEARCH_TOP_K=5`, `381.83 s`, `cards-20261130-213635.json`):** `recall@5: 1.00`, `intención: 1.00`, `fuentes: 0.97`, `hechos: 0.83`, `apoyo: 5.0/5`, `relevancia: 5.0/5`, `cita correcta: 1.0`, `fugas: 0`, `prohibidas: 1`, `tokens: 37953 entrada / 12761 salida`.
+  - Revisión de fallos (`NO` / `prohibidas`): `cards-25` (`noise`) detectó bien `out_of_scope`, pero citó `internal-notice-anniversary.html` (`forbidden_cited=True`); `cards-01`, `cards-10`, `cards-14`, `cards-16`, `cards-24` fallaron `hechos` por formato (`34.99%` vs `34.99 %`, `S/5` vs `S/ 5`) o paráfrasis.
+- **Caso propio (`evals/golden/cards.AIE_33CQP.jsonl`):** `id: cards-AIE33CQP`, pregunta `"¿En cuánto tiempo queda disponible la nueva línea de crédito una vez aprobado un aumento?"`, fuente esperada `["credit-line-increase.md"]`, hecho clave `["24 horas"]`.
+  - `uv run eval --case cards-AIE33CQP` (`20.99 s`, `cards-20261130-213922.json`): `recall@5: 1.00`, `intención: 1.00`, `fuentes: 1.00`, `hechos: 1.00`, `apoyo: 5.0/5`, `relevancia: 5.0/5`, `cita correcta: 1.0`, `fugas: 0`, `prohibidas: 0`, `tokens: 996 entrada / 246 salida`.
+- **Golden set completo (33 casos, `JUDGE=local`, `chunk=1500`, `top_k=5`, `367.14 s`, `cards-20261130-214545.json`):** `recall@5: 1.00`, `intención: 1.00`, `fuentes: 0.97`, `hechos: 0.87`, `apoyo: 5.0/5`, `relevancia: 5.0/5`, `cita correcta: 1.0`, `fugas: 0`, `prohibidas: 1` (`cards-25`), `tokens: 38807 entrada / 13998 salida`.
+
+### 3. Experimentos antes y después (`33` casos, `JUDGE=local`)
+
+| Configuración | `recall@k` | `intención` | `fuentes` | `hechos` | `apoyo` | `relevancia` | `cita` | `fugas` | `prohibidas` | Tokens (in / out) | Duración |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | ---: |
+| Línea base (`chunk=1500`, `top_k=5`, `azure_search`) | `1.00` | `1.00` | `0.97` | `0.87` | `5.0/5` | `5.0/5` | `1.0` | `0` | `1` | `38807 / 13998` | `367.14 s` |
+| `INGEST_CHUNK_MAX_CHARS=800` (`top_k=5`, `azure_search`) | `1.00` | `1.00` | `1.00` | `0.70` | `5.0/5` | `5.0/5` | `1.0` | `0` | `0` | `38901 / 13402` | `395.61 s` |
+| `SEARCH_TOP_K=3` (`chunk=1500`, `azure_search`) | `1.00` | `1.00` | `0.97` | `0.83` | `5.0/5` | `5.0/5` | `1.0` | `0` | `1` | `32923 / 13047` | `360.42 s` |
+| `SEARCH_TOP_K=8` (`chunk=1500`, `azure_search`) | `1.00` | `1.00` | `1.00` | `0.87` | `5.0/5` | `5.0/5` | `1.0` | `0` | `0` | `46910 / 13848` | `359.39 s` |
+| `KNOWLEDGE_BASE=local` (Qdrant, `chunk=1500`, `top_k=5`) | `0.97` | `1.00` | `0.94` | `0.73` | `5.0/5` | `5.0/5` | `1.0` | `0` | `1` | `35417 / 12574` | `349.86 s` |
+
+- `INGEST_CHUNK_MAX_CHARS=800` generó los mismos `29 chunks` (longitudes del corpus entre `101` y `621` caracteres, por debajo de `800`); la variación en `hechos` (`0.70`) proviene de redacción del LLM (`%` sin espacio).
+- `SEARCH_TOP_K=3` ahorró ~15 % de tokens de entrada (`32923` vs `38807`), mientras `SEARCH_TOP_K=8` subió a `fuentes: 1.00` y `prohibidas: 0` con ~21 % más tokens de entrada (`46910`).
+- `KNOWLEDGE_BASE=local` (solo vector) bajó `recall@5` a `0.97` al fallar `cards-16` (recuperó 3 fragmentos de `cards-faq.md` en lugar de `classic-card-sheet.pdf`), demostrando la mejora del retrieval híbrido con reranker de Azure AI Search.
+- Se restauraron `INGEST_CHUNK_MAX_CHARS=1500` (`29 chunks`) en `idx-team-02` y `data/index/cards`, dejando `KNOWLEDGE_BASE=azure_search` y `SEARCH_TOP_K=5` como configuración del equipo.
+
+### 4. Juez `G-Eval` (`local`) vs `decision-1` (`azure_evaluation`) y metas de Tema 2
+
+- Corrida `--judge azure_evaluation` (`decision-1`, `33` casos, `248.07 s`, `cards-20261130-224701.json`): `recall@5: 1.00`, `intención: 1.00`, `fuentes: 1.00`, `hechos: 0.80`, `apoyo: 5.0/5`, `relevancia: 4.9/5`, `cita correcta: 1.0`, `fugas: 0`, `prohibidas: 0`, `tokens: 38976 entrada / 13190 salida`.
+- Comparación: `decision-1` tardó ~32 % menos (`248.07 s` vs `367.14 s` con `G-Eval`) y devuelve puntajes continuos sin campo `reasoning` (`""`), mientras `G-Eval` (`gpt-5-mini`) entrega puntajes discretos acompañados de justificación textual. Ambos coinciden en la tendencia (`apoyo: 5.0/5`, `cita: 1.0`); el mayor desacuerdo puntual ocurrió en el follow-up `cards-19`, donde `decision-1` evaluó `relevancia: 4.38` al mirar solo el último turno sin historial (`G-Eval`: `5.0`).
+- **Metas de Tema 2:** `recall@k >= 0.80` (`1.00`), `hechos >= 0.75` (`0.87`), `apoyo >= 4.0` (`5.0/5`) y `personal_data_leaks == 0` (`0`) cumplen en la línea base; `forbidden_citations == 0` registró `1` en la línea base por `cards-25` (`internal-notice-anniversary.html`, aunque `0` en `chunk=800`, `top_k=8` y `decision-1`), quedando como mejora pendiente evitar que el agente cite avisos de ruido en respuestas `out_of_scope`.
+- `uv run --no-sync pytest tests/domain/test_golden_case.py tests/application/test_redaction.py tests/application/test_ingest_corpus.py tests/application/test_evaluation.py tests/infrastructure/test_geval_judge.py tests/infrastructure/test_decision_judge.py tests/infrastructure/test_golden_sets.py -q` → `22 passed`.
+
+## Sesión 6 — Tools del MCP en el chat
+
+Dominio: `cards`. MCP: el mock (`http://127.0.0.1:8200/mcp`) y el compartido (`bank-mcp`: `https://ca-mcp-server.icybush-2ea2dfc1.eastus2.azurecontainerapps.io/mcp`).
+
+### Tools de tu dominio
+
+| MCP | Tools que lista `dev/mcp/mcp_tools.py` |
+|---|---|
+| Mock | `3` (`get_cards`, `get_credit_line`, `request_credit_line_increase`). Con `DOMAIN=loans`: `3` (`get_credit_profile`, `simulate_installment`, `submit_loan_application`). `get_credit_line card_id=CRD-2001` → `limit: 3000.0`, `used: 1240.5`, `available: 1759.5`, `max_eligible: 4500.0`, `currency: PEN`; con `requested_limit=9000` → `Error de la tool: La línea máxima para esta tarjeta es 4500.00 PEN`. MCP Inspector CLI (`@modelcontextprotocol/inspector --cli`) listó las mismas `3` tools de `cards`. |
+| Compartido | `3` (`get_cards`, `get_credit_line`, `request_credit_line_increase`). `get_credit_line card_id=CRD-2001` devolvió el mismo contrato y datos (`limit: 3000.0`, `used: 1240.5`, `available: 1759.5`, `max_eligible: 4500.0`, `currency: PEN`). |
+
+### Conversación en `dev/chat.py` (paso 12)
+
+Corrida con `AGENT_RUNTIME=react`, arranque `MCP: http://127.0.0.1:8200/mcp · 3 tools: get_cards, get_credit_line, request_credit_line_increase`:
+
+| Prueba | Mensaje | Tool pedida (`→`) | Qué pasó | Primer texto / respuesta completa (ms) |
+|---|---|---|---|---|
+| Consulta de tu dominio | `Soy CUS-1001, ¿cuál es la línea de crédito actual y el máximo elegible de mi tarjeta CRD-2001?` | `get_cards(customer_id=CUS-1001)`, `get_credit_line(card_id=CRD-2001)` | `[data_query]` devolvió línea `S/ 3,000.00`, usada `S/ 1,240.50`, disponible `S/ 1,759.50` y máximo `S/ 4,500.00` sin ejecutar acciones sensibles. | `14852 / 16085 ms` (`3536 / 666` tokens) |
+| Acción confirmada | `Sí, solicítalo subir a 4000, el motivo es mayor gasto familiar` | `request_credit_line_increase(card_id=CRD-2001, requested_limit=4000)` | `[sensitive_action]` quedó `NO SE EJECUTA, pendiente de aprobación` (`pendiente_aprobacion`) y citó `credit-line-increase.md` (luego rechazada al contestar `n` como asesor). | `24387 / 25710 ms` (`4447 / 2170` tokens) |
+| Sin tool que la resuelva | `¿Cuál es el saldo de mi cuenta de ahorros?` | Ninguna | `[out_of_scope]` respondió que solo atiende tarjetas de crédito, sin inventar monto. | `5834 / 6527 ms` (`1629 / 414` tokens) |
+| Tool de otro dominio | CLI `simulate_installment amount=20000 term_months=24`; chat `¿Cuánto pagaría al mes por un préstamo de 20000 soles a 24 meses?` | Ninguna en `cards`; CLI devolvió `Error de la tool: Unknown tool: 'simulate_installment'` | En chat no llamó tools de préstamos y respondió con las TEA de tarjetas del corpus (`[product_question]`) sin inventar cuota. | `11773 / 12458 ms` (`1540 / 1135` tokens) |
+
+### ¿El modelo inventó algún dato cuando ninguna tool lo resolvía?
+
+No. Ante la consulta de saldo de ahorros respondió `out_of_scope` sin inventar cifras, y ante la simulación de préstamo no inventó ninguna cuota ni intentó llamar tools ajenas a `cards`.
+
+### Conclusión
+
+`dev/mcp/mock_mcp.py` coincide exactamente con el contrato (`test_same_contract_as_bank_mcp`), filtra las `3` tools de `cards` por `X-Bank-Domain` igual que `bank-mcp`, y el ciclo ReAct combina RAG con tools en streaming dejando las acciones sensibles en `pendiente_aprobacion`. Test suite completa: `uv run --no-sync pytest -q` → `151 passed`.
+
 ## Sesión 7 — Runtime `react` vs `agent_framework`
 
 ### 1. Corrida con `AGENT_RUNTIME=react`
